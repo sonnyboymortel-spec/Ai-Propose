@@ -1,0 +1,2307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Logic Pair AI — Four Conditional Proposition Challenge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#121c2b;
+    --ink-2:#182636;
+    --ink-3:#1f2f43;
+    --line:#33506b;
+    --paper:#f3ede0;
+    --paper-shadow:#d9d0bb;
+    --signal:#ffb238;
+    --signal-dim:#7a5a24;
+    --correct:#6fbf8b;
+    --wrong:#e2606f;
+    --text-light:#eef1f5;
+    --text-muted:#93a5b8;
+    --if-pill:#ffb238;
+    --then-pill:#5fc7c2;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 15% 10%, #1a2a3d 0%, transparent 45%),
+      radial-gradient(circle at 85% 90%, #16233350 0%, transparent 50%),
+      var(--ink);
+    color:var(--text-light);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .display{font-family:'Space Grotesk',sans-serif;}
+
+  /* faint blueprint grid backdrop */
+  .grid-bg{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size:42px 42px;
+    opacity:.07;
+  }
+
+  button{font-family:inherit; cursor:pointer;}
+  button:focus-visible, .card:focus-visible, [tabindex]:focus-visible{
+    outline:2px solid var(--signal); outline-offset:3px;
+  }
+
+  .screen{
+    position:relative; z-index:1;
+    min-height:100vh;
+    display:none;
+    flex-direction:column;
+    align-items:center;
+    padding:28px 18px 40px;
+  }
+  .screen.active{display:flex;}
+
+  /* ---------- Logo / rail signature ---------- */
+  .logo-mark{
+    display:flex; align-items:center; gap:10px;
+    font-family:'IBM Plex Mono',monospace;
+    color:var(--signal);
+    font-size:.85rem; letter-spacing:.12em;
+    margin-bottom:6px;
+  }
+  .logo-mark .bar{width:26px; height:2px; background:var(--signal); opacity:.6;}
+
+  h1.title{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;
+    font-size:clamp(2.1rem, 6vw, 3.4rem);
+    margin:0 0 4px;
+    text-align:center;
+    letter-spacing:-0.01em;
+  }
+  h1.title .p{color:var(--signal);}
+  .subtitle{
+    color:var(--text-muted);
+    font-size:1.02rem;
+    text-align:center;
+    margin-bottom:34px;
+    font-family:'IBM Plex Mono',monospace;
+  }
+
+  .rail{
+    display:flex; align-items:center; justify-content:center;
+    gap:0; margin:0 auto 30px; max-width:560px; width:100%;
+  }
+  .rail-node{
+    display:flex; flex-direction:column; align-items:center; gap:8px; flex:1;
+    position:relative;
+  }
+  .rail-dot{
+    width:34px; height:34px; border-radius:50%;
+    border:2px solid var(--line);
+    background:var(--ink-2);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono',monospace; font-size:.75rem; color:var(--text-muted);
+    transition:all .35s ease;
+    z-index:1;
+  }
+  .rail-node.done .rail-dot{background:var(--correct); border-color:var(--correct); color:#0d1c14;}
+  .rail-node.active .rail-dot{background:var(--signal); border-color:var(--signal); color:#291a00; box-shadow:0 0 0 6px rgba(255,178,56,.18); animation:pulse 1.6s ease-in-out infinite;}
+  @keyframes pulse{
+    0%,100%{box-shadow:0 0 0 5px rgba(255,178,56,.16);}
+    50%{box-shadow:0 0 0 10px rgba(255,178,56,.06);}
+  }
+  .rail-label{font-size:.68rem; text-transform:uppercase; letter-spacing:.08em; color:var(--text-muted); font-family:'IBM Plex Mono',monospace; text-align:center;}
+  .rail-node.active .rail-label{color:var(--signal);}
+  .rail-node.done .rail-label{color:var(--correct);}
+  .rail-wire{
+    position:absolute; top:17px; left:50%; width:100%; height:2px;
+    background:var(--line); z-index:0;
+  }
+  .rail-node.done .rail-wire, .rail-node.active .rail-wire{background:var(--signal);}
+  .rail-node:last-child .rail-wire{display:none;}
+
+  /* ---------- Buttons ---------- */
+  .btn{
+    border:none; border-radius:10px; padding:14px 26px;
+    font-weight:600; font-size:1rem; color:var(--ink);
+    background:var(--paper);
+    display:flex; align-items:center; gap:10px; justify-content:center;
+    transition:transform .15s ease, box-shadow .15s ease;
+    box-shadow:0 3px 0 var(--paper-shadow);
+  }
+  .btn:hover{transform:translateY(-1px);}
+  .btn:active{transform:translateY(2px); box-shadow:0 1px 0 var(--paper-shadow);}
+  .btn.primary{background:var(--signal); box-shadow:0 3px 0 #b57c1c;}
+  .btn.ghost{
+    background:transparent; color:var(--text-light);
+    border:1.5px solid var(--line); box-shadow:none;
+  }
+  .btn.ghost:hover{border-color:var(--signal); color:var(--signal);}
+  .btn.small{padding:9px 16px; font-size:.85rem;}
+  .btn-col{display:flex; flex-direction:column; gap:14px; width:100%; max-width:300px;}
+
+  /* ---------- Difficulty cards ---------- */
+  .diff-grid{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:18px; max-width:820px; width:100%; margin-bottom:26px;
+  }
+  .diff-card{
+    background:var(--ink-2); border:1.5px solid var(--line); border-radius:var(--radius);
+    padding:24px 20px; text-align:left; color:var(--text-light);
+    display:flex; flex-direction:column; gap:6px;
+    transition:transform .18s ease, border-color .18s ease;
+  }
+  .diff-card:hover{transform:translateY(-4px); border-color:var(--signal);}
+  .diff-card .dot{width:14px; height:14px; border-radius:50%; margin-bottom:8px;}
+  .diff-card.easy .dot{background:#6fbf8b;}
+  .diff-card.medium .dot{background:#ffb238;}
+  .diff-card.hard .dot{background:#e2606f;}
+  .diff-card h3{margin:0 0 2px; font-family:'Space Grotesk',sans-serif; font-size:1.3rem;}
+  .diff-card .meta{color:var(--text-muted); font-size:.85rem; font-family:'IBM Plex Mono',monospace; line-height:1.6;}
+
+  /* ---------- Modal ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(8,13,20,.82); z-index:50;
+    display:none; align-items:center; justify-content:center; padding:20px;
+    backdrop-filter:blur(2px);
+  }
+  .modal-overlay.active{display:flex;}
+  .modal{
+    background:var(--ink-2); border:1px solid var(--line); border-radius:18px;
+    max-width:640px; width:100%; max-height:86vh; overflow-y:auto;
+    padding:30px 28px;
+  }
+  .modal h2{font-family:'Space Grotesk',sans-serif; margin-top:0;}
+  .modal-close-row{display:flex; justify-content:flex-end; margin-top:20px;}
+
+  .step-list{list-style:none; padding:0; margin:0 0 20px; display:flex; flex-direction:column; gap:12px;}
+  .step-list li{
+    display:flex; gap:12px; align-items:flex-start;
+    background:var(--ink-3); border-radius:10px; padding:12px 14px;
+    font-size:.92rem; line-height:1.5;
+  }
+  .step-num{
+    font-family:'IBM Plex Mono',monospace; color:var(--signal); font-weight:600;
+    flex:none;
+  }
+
+  /* Learn mode example */
+  .learn-example{
+    background:var(--ink-3); border-radius:12px; padding:16px 18px; margin-bottom:18px;
+  }
+  .learn-example .pq{font-family:'IBM Plex Mono',monospace; font-size:.82rem; color:var(--text-muted); margin-bottom:10px;}
+  .learn-example .pq b{color:var(--signal);}
+  .form-row{
+    display:flex; align-items:center; gap:10px; padding:8px 0;
+    border-top:1px solid var(--line); font-size:.92rem;
+  }
+  .form-row:first-of-type{border-top:none;}
+  .form-tag{
+    font-family:'IBM Plex Mono',monospace; font-size:.72rem; font-weight:600;
+    padding:3px 8px; border-radius:6px; flex:none; width:100px; text-align:center;
+  }
+  .tag-cond{background:#ffb23822; color:var(--signal);}
+  .tag-conv{background:#5fc7c222; color:var(--then-pill);}
+  .tag-inv{background:#e2606f22; color:var(--wrong);}
+  .tag-contra{background:#9b8cff22; color:#b3a4ff;}
+
+  .quiz-box{background:var(--ink-3); border-radius:12px; padding:16px 18px;}
+  .quiz-q{font-size:.95rem; margin-bottom:12px; font-weight:600;}
+  .quiz-opts{display:flex; flex-direction:column; gap:8px;}
+  .quiz-opt{
+    text-align:left; background:var(--ink-2); border:1.5px solid var(--line); border-radius:8px;
+    padding:10px 12px; color:var(--text-light); font-size:.88rem;
+  }
+  .quiz-opt:hover{border-color:var(--signal);}
+  .quiz-opt.right{border-color:var(--correct); background:#6fbf8b1a;}
+  .quiz-opt.wrong{border-color:var(--wrong); background:#e2606f1a;}
+  .quiz-feedback{margin-top:10px; font-size:.85rem; color:var(--text-muted); min-height:1.2em;}
+
+  /* ---------- Loading ---------- */
+  #screen-loading{justify-content:center;}
+  .loader{
+    width:70px; height:70px; border-radius:50%;
+    border:3px solid var(--line); border-top-color:var(--signal);
+    animation:spin 1s linear infinite; margin-bottom:20px;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* ---------- Game screen ---------- */
+  #screen-game{padding-top:16px; width:100%; max-width:980px; margin:0 auto;}
+  .topbar{
+    display:flex; justify-content:space-between; align-items:center;
+    width:100%; margin-bottom:10px; font-family:'IBM Plex Mono',monospace; font-size:.8rem;
+    color:var(--text-muted); flex-wrap:wrap; gap:8px;
+  }
+  .topbar .diff-pill{
+    background:var(--ink-3); padding:4px 10px; border-radius:20px; border:1px solid var(--line);
+  }
+  .turn-banner{
+    text-align:center; font-family:'Space Grotesk',sans-serif; font-weight:600;
+    font-size:1.15rem; margin:6px 0 4px; min-height:1.6em; transition:opacity .2s;
+  }
+  .turn-banner.human{color:var(--signal);}
+  .turn-banner.ai{color:#8fd0ff;}
+  .ai-sub{
+    text-align:center; font-family:'IBM Plex Mono',monospace; font-size:.78rem;
+    color:var(--text-muted); min-height:1.2em; margin-bottom:6px;
+  }
+
+  .board{
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(106px,1fr));
+    gap:12px; width:100%; margin:14px 0 20px;
+  }
+  .card{
+    position:relative; aspect-ratio:3/4; border-radius:10px;
+    perspective:800px; user-select:none;
+  }
+  .card-inner{
+    position:relative; width:100%; height:100%; transition:transform .5s cubic-bezier(.2,.8,.3,1);
+    transform-style:preserve-3d;
+  }
+  .card.revealed .card-inner, .card.matched .card-inner{transform:rotateY(180deg);}
+  .card-face{
+    position:absolute; inset:0; backface-visibility:hidden; border-radius:10px;
+    display:flex; flex-direction:column; padding:10px; overflow:hidden;
+  }
+  .card-back{
+    background:
+      repeating-linear-gradient(135deg, transparent 0 9px, #ffffff08 9px 10px),
+      var(--ink-3);
+    border:1.5px solid var(--line);
+    align-items:center; justify-content:center;
+  }
+  .card-back .mark{font-family:'IBM Plex Mono',monospace; color:var(--line); font-size:1.4rem; opacity:.7;}
+  .card-front{
+    background:var(--paper); color:#26210f; transform:rotateY(180deg);
+    border:1.5px solid var(--paper-shadow);
+    background-image:repeating-linear-gradient(#f3ede0 0 27px, #e4dcc722 27px 28px);
+  }
+  .card.matched .card-front{background:var(--paper); box-shadow:inset 0 0 0 2px var(--correct);}
+  .card-part-tag{
+    align-self:flex-start; font-family:'IBM Plex Mono',monospace; font-weight:600;
+    font-size:.66rem; padding:2px 7px; border-radius:5px; margin-bottom:6px;
+  }
+  .card-part-tag.IF{background:var(--if-pill); color:#3c2400;}
+  .card-part-tag.THEN{background:var(--then-pill); color:#04302d;}
+  .card-text{font-size:.76rem; line-height:1.35; font-weight:500;}
+  .card.wrong .card-front{box-shadow:inset 0 0 0 2px var(--wrong);}
+  .card:not(.revealed):not(.matched):hover .card-back{border-color:var(--signal);}
+  .card.locked{pointer-events:none;}
+  .card.ai-turn{pointer-events:none;}
+
+  @media (prefers-reduced-motion:reduce){
+    .card-inner{transition:none;}
+    .rail-node.active .rail-dot{animation:none;}
+  }
+
+  .scoreboard{
+    display:flex; justify-content:center; gap:34px; width:100%;
+    font-family:'IBM Plex Mono',monospace; margin-top:6px;
+  }
+  .score-item{text-align:center;}
+  .score-item .who{font-size:.72rem; color:var(--text-muted); letter-spacing:.08em; text-transform:uppercase;}
+  .score-item .num{font-size:1.5rem; font-weight:600; font-family:'Space Grotesk',sans-serif;}
+  .score-item.human .num{color:var(--signal);}
+  .score-item.ai .num{color:#8fd0ff;}
+
+  .game-controls{display:flex; gap:10px; margin-top:18px;}
+
+  /* ---------- Result screen ---------- */
+  #screen-result .result-title{font-size:clamp(1.8rem,5vw,2.6rem);}
+  .result-title.win{color:var(--correct);}
+  .result-title.lose{color:var(--wrong);}
+  .result-scores{
+    display:flex; gap:40px; margin:22px 0 30px; font-family:'IBM Plex Mono',monospace;
+  }
+  .result-scores .col{text-align:center;}
+  .result-scores .col .n{font-size:2.2rem; font-family:'Space Grotesk',sans-serif; font-weight:700;}
+
+  .icon{font-size:1.15em; line-height:1;}
+  footer.hint{
+    color:var(--text-muted); font-size:.78rem; margin-top:10px; font-family:'IBM Plex Mono',monospace;
+  }
+
+  /* ---------- Illustrated tabletop scene (splash backdrop + game banner) ---------- */
+  .scene-wrap{
+    position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none;
+  }
+  .scene-wrap svg{ display:block; width:100%; height:100%; }
+  .scene-overlay{
+    position:absolute; inset:0; z-index:-1; pointer-events:none;
+    background:
+      linear-gradient(180deg, rgba(13,22,32,.62) 0%, rgba(13,22,32,.22) 38%, rgba(13,22,32,.85) 100%);
+  }
+  #screen-splash > *:not(.scene-wrap):not(.scene-overlay){ position:relative; z-index:1; }
+
+  #screen-game .scene-overlay{
+    background:
+      linear-gradient(180deg, rgba(13,22,32,.30) 0%, rgba(13,22,32,.08) 30%, rgba(13,22,32,.55) 100%);
+  }
+
+  #screen-game{ position:relative; }
+  .game-photo-bg{
+    background:
+      radial-gradient(circle at 20% 20%, #24384f 0%, transparent 55%),
+      radial-gradient(circle at 80% 80%, #1a2635 0%, transparent 55%),
+      var(--ink);
+  }
+
+  #screen-game .topbar, #screen-game .turn-banner, #screen-game .ai-sub,
+  #screen-game .scoreboard .who, #screen-game .diff-pill{
+    text-shadow:0 1px 4px rgba(0,0,0,.6);
+  }
+
+  .tabletop-panel{
+    position:relative; z-index:1;
+    width:100%;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(216,183,120,.08), transparent 62%),
+      rgba(24,38,54,.5);
+    backdrop-filter:blur(1px) saturate(1.15);
+    -webkit-backdrop-filter:blur(1px) saturate(1.15);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:18px 16px 22px;
+    box-shadow:0 14px 30px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.03);
+  }
+
+  /* =====================================================================
+     AI PROPOSE — PLATFORM EXPANSION STYLES
+     ===================================================================== */
+
+  .page-wrap{ width:100%; max-width:920px; margin:0 auto; }
+  .section-title{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:clamp(1.5rem,4vw,2.1rem); margin:0 0 4px; text-align:center; }
+  .section-sub{ color:var(--text-muted); font-size:.92rem; text-align:center; margin-bottom:24px; font-family:'IBM Plex Mono',monospace; }
+  .topnav{ display:flex; justify-content:space-between; align-items:center; width:100%; max-width:920px; margin-bottom:14px; }
+  .topnav .spacer{ flex:1; }
+
+  /* ---------- Dashboard ---------- */
+  .dash-stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; max-width:920px; width:100%; margin-bottom:22px; }
+  .dash-stat{ background:var(--ink-2); border:1px solid var(--line); border-radius:12px; padding:12px 10px; text-align:center; }
+  .dash-stat .n{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:1.4rem; color:var(--signal); }
+  .dash-stat .l{ font-family:'IBM Plex Mono',monospace; font-size:.62rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em; }
+
+  .reco-banner{
+    display:flex; align-items:center; gap:12px; background:var(--ink-3); border:1px solid var(--signal);
+    border-radius:12px; padding:12px 16px; margin-bottom:20px; max-width:920px; width:100%;
+  }
+  .reco-banner .txt{ font-size:.88rem; flex:1; }
+  .reco-banner .txt b{ color:var(--signal); }
+
+  .dash-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:14px; max-width:920px; width:100%; margin-bottom:20px; }
+  .dash-card{
+    background:var(--ink-2); border:1.5px solid var(--line); border-radius:var(--radius);
+    padding:16px 14px; text-align:left; color:var(--text-light); display:flex; flex-direction:column; gap:4px;
+    transition:transform .15s ease, border-color .15s ease; min-height:92px;
+  }
+  .dash-card:hover{ transform:translateY(-3px); border-color:var(--signal); }
+  .dash-card .di{ font-size:1.4rem; }
+  .dash-card .dt{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:.94rem; }
+  .dash-card .dd{ font-family:'IBM Plex Mono',monospace; font-size:.68rem; color:var(--text-muted); line-height:1.4; }
+
+  /* ---------- Progress bars / mastery ---------- */
+  .stat-bar-row{ display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .stat-bar-label{ width:110px; flex:none; font-family:'IBM Plex Mono',monospace; font-size:.78rem; color:var(--text-muted); }
+  .stat-bar-track{ flex:1; height:10px; background:var(--ink-3); border-radius:6px; overflow:hidden; }
+  .stat-bar-fill{ height:100%; background:linear-gradient(90deg,var(--signal),#ffd27a); border-radius:6px; transition:width .5s ease; }
+  .stat-bar-pct{ width:40px; flex:none; text-align:right; font-family:'IBM Plex Mono',monospace; font-size:.78rem; }
+
+  .mastery-card{ background:var(--ink-2); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:14px; max-width:920px; width:100%; }
+  .mastery-row{ display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-top:1px solid var(--line); }
+  .mastery-row:first-of-type{ border-top:none; }
+  .mastery-row .name{ font-family:'Space Grotesk',sans-serif; font-weight:600; }
+  .stars{ color:var(--line); letter-spacing:2px; }
+  .stars .on{ color:var(--signal); }
+  .strengths-weak{ display:grid; grid-template-columns:1fr 1fr; gap:14px; max-width:920px; width:100%; margin-bottom:16px; }
+  .sw-box{ background:var(--ink-2); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .sw-box h4{ margin:0 0 8px; font-family:'Space Grotesk',sans-serif; font-size:.95rem; }
+  .sw-box.strength h4{ color:var(--correct); }
+  .sw-box.weak h4{ color:var(--wrong); }
+  .sw-box ul{ margin:0; padding-left:18px; font-size:.85rem; color:var(--text-muted); }
+  @media(max-width:600px){ .strengths-weak{ grid-template-columns:1fr; } }
+
+  /* ---------- Badges / Achievements ---------- */
+  .badge-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:14px; max-width:920px; width:100%; }
+  .badge-card{ background:var(--ink-2); border:1.5px solid var(--line); border-radius:12px; padding:16px 10px; text-align:center; opacity:.4; }
+  .badge-card.unlocked{ opacity:1; border-color:var(--signal); }
+  .badge-card .bi{ font-size:1.8rem; margin-bottom:6px; }
+  .badge-card .bt{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:.82rem; }
+  .badge-card .bd{ font-family:'IBM Plex Mono',monospace; font-size:.62rem; color:var(--text-muted); margin-top:2px; }
+
+  /* ---------- Learn flow ---------- */
+  .lesson-progress{ display:flex; gap:6px; max-width:920px; width:100%; margin-bottom:18px; }
+  .lesson-progress .seg{ flex:1; height:5px; border-radius:3px; background:var(--line); }
+  .lesson-progress .seg.done{ background:var(--signal); }
+  .lesson-card{ background:var(--ink-2); border:1px solid var(--line); border-radius:16px; padding:24px 22px; max-width:640px; width:100%; margin-bottom:18px; }
+  .lesson-card h3{ margin:0 0 10px; font-family:'Space Grotesk',sans-serif; }
+  .lesson-nav{ display:flex; justify-content:space-between; max-width:640px; width:100%; }
+  .pill-choice{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .pill-choice button{ border:1.5px solid var(--line); background:var(--ink-3); color:var(--text-light); border-radius:20px; padding:8px 14px; font-size:.85rem; }
+  .pill-choice button.picked{ border-color:var(--signal); color:var(--signal); }
+  .pill-choice button.right{ border-color:var(--correct); color:var(--correct); }
+  .pill-choice button.wrong{ border-color:var(--wrong); color:var(--wrong); }
+
+  /* ---------- Statement Analyzer ---------- */
+  .analyzer-input{
+    width:100%; max-width:640px; min-height:90px; background:var(--ink-2); border:1.5px solid var(--line);
+    border-radius:12px; color:var(--text-light); font-family:'Inter',sans-serif; font-size:.95rem; padding:14px; resize:vertical;
+  }
+  .analyzer-input:focus{ outline:none; border-color:var(--signal); }
+  .analyzer-out{ max-width:640px; width:100%; margin-top:18px; }
+  .example-chip{ display:inline-block; background:var(--ink-3); border:1px solid var(--line); border-radius:16px; padding:6px 12px; font-size:.78rem; margin:4px 4px 0 0; color:var(--text-muted); }
+  .example-chip:hover{ border-color:var(--signal); color:var(--signal); }
+
+  /* ---------- Builder ---------- */
+  .builder-bank{ display:flex; flex-wrap:wrap; gap:8px; max-width:640px; width:100%; margin-bottom:16px; justify-content:center; }
+  .word-tile{ background:var(--paper); color:#26210f; border-radius:8px; padding:8px 14px; font-size:.85rem; font-weight:600; box-shadow:0 2px 0 var(--paper-shadow); user-select:none; }
+  .word-tile.used{ opacity:.25; pointer-events:none; }
+  .builder-slots{ max-width:640px; width:100%; margin-bottom:16px; }
+  .slot-row{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .slot-tag{ width:56px; flex:none; font-family:'IBM Plex Mono',monospace; font-weight:600; font-size:.78rem; color:var(--signal); }
+  .slot{ flex:1; min-height:44px; background:var(--ink-3); border:1.5px dashed var(--line); border-radius:8px; display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:6px 10px; }
+  .slot.filled{ border-style:solid; border-color:var(--signal); }
+
+  /* ---------- Truth tester ---------- */
+  .truth-card{ background:var(--ink-2); border:1px solid var(--line); border-radius:16px; padding:26px 24px; max-width:600px; width:100%; text-align:center; margin-bottom:18px; }
+  .truth-statement{ font-size:1.1rem; font-weight:600; margin-bottom:18px; }
+  .truth-btns{ display:flex; gap:14px; justify-content:center; }
+  .truth-explain{ margin-top:14px; font-size:.85rem; color:var(--text-muted); min-height:1.2em; }
+
+  /* ---------- Visual Logic ---------- */
+  .visual-box{ background:var(--ink-2); border:1px solid var(--line); border-radius:16px; padding:24px; max-width:700px; width:100%; margin-bottom:16px; }
+  .visual-tabs{ display:flex; gap:8px; margin-bottom:16px; justify-content:center; flex-wrap:wrap; }
+  .visual-tabs button{ border:1.5px solid var(--line); background:var(--ink-3); color:var(--text-light); border-radius:20px; padding:7px 14px; font-size:.8rem; }
+  .visual-tabs button.active{ border-color:var(--signal); color:var(--signal); }
+
+  /* ---------- AI Tutor ---------- */
+  .tutor-fab{
+    position:fixed; bottom:20px; right:20px; z-index:40; width:56px; height:56px; border-radius:50%;
+    background:var(--signal); border:none; font-size:1.5rem; box-shadow:0 4px 14px rgba(0,0,0,.4); cursor:pointer;
+  }
+  .tutor-panel{
+    position:fixed; bottom:88px; right:20px; z-index:40; width:300px; max-width:calc(100vw - 40px);
+    background:var(--ink-2); border:1px solid var(--line); border-radius:14px; padding:14px; display:none;
+    box-shadow:0 8px 24px rgba(0,0,0,.5);
+  }
+  .tutor-panel.open{ display:block; }
+  .tutor-panel h4{ margin:0 0 8px; font-family:'Space Grotesk',sans-serif; font-size:.9rem; color:var(--signal); }
+  .tutor-msg{ background:var(--ink-3); border-radius:10px; padding:10px 12px; font-size:.82rem; line-height:1.45; margin-bottom:8px; }
+
+  /* ---------- Hint system ---------- */
+  .hint-box{ max-width:640px; width:100%; margin-top:10px; }
+  .hint-line{ background:var(--ink-3); border-left:3px solid var(--signal); border-radius:6px; padding:8px 12px; font-size:.82rem; margin-bottom:6px; color:var(--text-muted); }
+
+  /* ---------- Mock Exam ---------- */
+  .exam-topbar{ display:flex; justify-content:space-between; width:100%; max-width:700px; font-family:'IBM Plex Mono',monospace; font-size:.8rem; color:var(--text-muted); margin-bottom:10px; }
+  .exam-card{ background:var(--ink-2); border:1px solid var(--line); border-radius:16px; padding:24px; max-width:700px; width:100%; margin-bottom:16px; }
+  .exam-qtext{ font-size:1rem; font-weight:600; margin-bottom:16px; }
+  .exam-opts{ display:flex; flex-direction:column; gap:8px; }
+  .exam-opt{ text-align:left; background:var(--ink-3); border:1.5px solid var(--line); border-radius:8px; padding:10px 14px; color:var(--text-light); font-size:.88rem; }
+  .exam-opt:hover{ border-color:var(--signal); }
+  .exam-opt.picked{ border-color:var(--signal); background:#ffb2381a; }
+  .exam-opt.right{ border-color:var(--correct); background:#6fbf8b1a; }
+  .exam-opt.wrong{ border-color:var(--wrong); background:#e2606f1a; }
+  .exam-progress-track{ height:6px; width:100%; max-width:700px; background:var(--ink-3); border-radius:4px; margin-bottom:16px; }
+  .exam-progress-fill{ height:100%; background:var(--signal); border-radius:4px; transition:width .3s ease; }
+  .exam-review-item{ background:var(--ink-2); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:8px; font-size:.85rem; max-width:700px; width:100%; }
+  .exam-review-item.wrong-review{ border-color:var(--wrong); }
+
+  /* ---------- Readiness ---------- */
+  .readiness-ring{ display:flex; flex-direction:column; align-items:center; margin-bottom:18px; }
+  .readiness-score{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:3rem; }
+  .readiness-status{ font-family:'IBM Plex Mono',monospace; font-size:.9rem; padding:4px 14px; border-radius:20px; margin-top:6px; }
+  .readiness-status.ready{ background:#6fbf8b22; color:var(--correct); }
+  .readiness-status.nearly{ background:#ffb23822; color:var(--signal); }
+  .readiness-status.notyet{ background:#e2606f22; color:var(--wrong); }
+
+  /* ---------- Teacher mode ---------- */
+  .teacher-upload{ border:2px dashed var(--line); border-radius:14px; padding:26px; text-align:center; max-width:640px; width:100%; margin-bottom:16px; cursor:pointer; }
+  .teacher-upload:hover{ border-color:var(--signal); }
+  .teacher-table{ width:100%; max-width:700px; border-collapse:collapse; font-size:.82rem; margin-bottom:16px; }
+  .teacher-table th, .teacher-table td{ border-bottom:1px solid var(--line); padding:8px 10px; text-align:left; }
+  .teacher-table th{ color:var(--text-muted); font-family:'IBM Plex Mono',monospace; font-size:.7rem; text-transform:uppercase; }
+
+  /* ---------- Journey ---------- */
+  .journey-track{ max-width:640px; width:100%; margin:0 auto 20px; }
+  .journey-node{ display:flex; align-items:center; gap:14px; padding:10px 0; }
+  .journey-dot{ width:30px; height:30px; border-radius:50%; border:2px solid var(--line); background:var(--ink-2); display:flex; align-items:center; justify-content:center; font-size:.85rem; flex:none; }
+  .journey-node.done .journey-dot{ background:var(--correct); border-color:var(--correct); color:#0d1c14; }
+  .journey-node.active .journey-dot{ background:var(--signal); border-color:var(--signal); color:#291a00; }
+  .journey-line{ width:2px; height:20px; background:var(--line); margin-left:15px; }
+  .journey-label{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:.92rem; }
+
+  /* ---------- About ---------- */
+  .about-box{ max-width:680px; width:100%; background:var(--ink-2); border:1px solid var(--line); border-radius:16px; padding:26px 24px; font-size:.92rem; line-height:1.7; color:var(--text-muted); }
+
+  .empty-note{ color:var(--text-muted); font-size:.85rem; font-family:'IBM Plex Mono',monospace; text-align:center; margin-top:12px; }
+
+  /* ---------- Matched-progress tracker (Battle AI / Battle a Player) ---------- */
+  .matched-tracker{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:2px 0 10px; }
+  .matched-pill{
+    font-family:'IBM Plex Mono',monospace; font-size:.7rem; padding:4px 10px; border-radius:20px;
+    border:1.5px solid var(--line); color:var(--text-muted); background:var(--ink-3);
+  }
+  .matched-pill.locked-in{ border-color:var(--correct); color:var(--correct); background:#6fbf8b1a; }
+  .matched-pill.current{ border-color:var(--signal); color:var(--signal); }
+  .card.matched .card-front::after{
+    content:'✓'; position:absolute; top:6px; right:8px; color:var(--correct); font-weight:700; font-size:.9rem;
+  }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+
+<!-- ========== DASHBOARD ========== -->
+<section class="screen active" id="screen-dashboard">
+  <div class="logo-mark"><span class="bar"></span> AI · PROPOSE <span class="bar"></span></div>
+  <h1 class="title" style="font-size:clamp(1.8rem,5vw,2.6rem)">Dashboard</h1>
+  <p class="subtitle">// your conditional propositions learning hub</p>
+
+  <div class="dash-stats" id="dash-stats"></div>
+  <div class="reco-banner" id="reco-banner"></div>
+
+  <div class="dash-grid" id="dash-grid">
+    <button class="dash-card" data-nav="screen-learn-full"><span class="di">📖</span><span class="dt">Learn Mode</span><span class="dd">Guided lessons on the four forms</span></button>
+    <button class="dash-card" data-nav="screen-analyzer"><span class="di">🔍</span><span class="dt">Statement Analyzer</span><span class="dd">Type a statement, get all four forms</span></button>
+    <button class="dash-card" data-nav="screen-builder"><span class="di">🧩</span><span class="dt">Build Your Own</span><span class="dd">Drag words into IF / THEN</span></button>
+    <button class="dash-card" data-nav="screen-truth"><span class="di">✅</span><span class="dt">Truth Tester</span><span class="dd">True or false, with explanations</span></button>
+    <button class="dash-card" data-nav="screen-visual"><span class="di">👁</span><span class="dt">Visual Logic</span><span class="dd">See swap &amp; negation in motion</span></button>
+    <button class="dash-card" data-nav="screen-practice"><span class="di">🎯</span><span class="dt">Adaptive Practice</span><span class="dd">Extra reps on your weak spots</span></button>
+    <button class="dash-card" data-nav="screen-exam-setup"><span class="di">📝</span><span class="dt">Mock Exams</span><span class="dd">10 / 20 / 40 item timed tests</span></button>
+    <button class="dash-card" data-nav="screen-readiness"><span class="di">📊</span><span class="dt">Readiness Check</span><span class="dd">Are you ready for the real exam?</span></button>
+    <button class="dash-card" data-nav="screen-mastery"><span class="di">📈</span><span class="dt">Mastery Tracker</span><span class="dd">Stars for every competency</span></button>
+    <button class="dash-card" data-nav="screen-splash"><span class="di">🤖</span><span class="dt">Battle AI Propose</span><span class="dd">Memory-match duel vs the AI</span></button>
+    <button class="dash-card" data-nav="screen-battle-setup"><span class="di">👥</span><span class="dt">Battle a Player</span><span class="dd">Same-device head to head</span></button>
+    <button class="dash-card" data-nav="screen-achievements"><span class="di">🏆</span><span class="dt">Achievements</span><span class="dd">Unlockable badges</span></button>
+    <button class="dash-card" data-nav="screen-teacher"><span class="di">👨‍🏫</span><span class="dt">Teacher Mode</span><span class="dd">Upload &amp; manage class content</span></button>
+    <button class="dash-card" data-nav="screen-journey"><span class="di">🗺</span><span class="dt">Learning Journey</span><span class="dd">The whole roadmap, start to mastery</span></button>
+    <button class="dash-card" data-nav="screen-about"><span class="di">ℹ️</span><span class="dt">About / Vision</span><span class="dd">What AI Propose is all about</span></button>
+  </div>
+</section>
+
+<!-- ========== SPLASH ========== -->
+<section class="screen" id="screen-splash">
+  <div class="scene-wrap" aria-hidden="true">
+    <svg viewBox="0 0 900 320" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">
+      <defs>
+        <linearGradient id="woodsp" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#7a5636"/><stop offset="55%" stop-color="#5c3d24"/><stop offset="100%" stop-color="#3f2916"/>
+        </linearGradient>
+        <linearGradient id="woodHisp" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.12"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+        </linearGradient>
+        <radialGradient id="headHsp" cx="35%" cy="30%" r="75%">
+          <stop offset="0%" stop-color="#ffd58a"/><stop offset="100%" stop-color="#b3792e"/>
+        </radialGradient>
+        <radialGradient id="headAsp" cx="35%" cy="30%" r="75%">
+          <stop offset="0%" stop-color="#c9edff"/><stop offset="100%" stop-color="#4a90b8"/>
+        </radialGradient>
+        <linearGradient id="shirtHsp" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffc873"/><stop offset="100%" stop-color="#c9862f"/>
+        </linearGradient>
+        <linearGradient id="shirtAsp" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#a9dcff"/><stop offset="100%" stop-color="#4f8fb8"/>
+        </linearGradient>
+        <radialGradient id="spotsp" cx="50%" cy="45%" r="60%">
+          <stop offset="0%" stop-color="#ffdca0" stop-opacity="0.22"/><stop offset="100%" stop-color="#ffdca0" stop-opacity="0"/>
+        </radialGradient>
+        <filter id="shadowsp" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>
+      </defs>
+      <rect width="900" height="320" fill="#0d1620"/>
+      <ellipse cx="450" cy="300" rx="520" ry="70" fill="#000" opacity="0.35" filter="url(#shadowsp)"/>
+      <ellipse cx="450" cy="230" rx="260" ry="140" fill="url(#spotsp)"/>
+      <path d="M 60 230 Q 450 160 840 230 L 840 300 Q 450 250 60 300 Z" fill="url(#woodsp)"/>
+      <path d="M 60 230 Q 450 160 840 230" fill="none" stroke="url(#woodHisp)" stroke-width="14"/>
+      <path d="M 160 244 Q 450 190 740 244" stroke="#00000022" stroke-width="2" fill="none"/>
+      <path d="M 200 258 Q 450 205 700 258" stroke="#00000022" stroke-width="2" fill="none"/>
+      <g transform="translate(450,232) rotate(-8)"><rect x="-46" y="-32" width="60" height="80" rx="6" fill="#f3ede0" stroke="#d9d0bb" stroke-width="2"/><rect x="-40" y="-26" width="20" height="9" rx="3" fill="#ffb238"/></g>
+      <g transform="translate(450,232) rotate(4)"><rect x="-30" y="-38" width="60" height="80" rx="6" fill="#f3ede0" stroke="#d9d0bb" stroke-width="2"/><rect x="-24" y="-32" width="24" height="9" rx="3" fill="#5fc7c2"/></g>
+      <g transform="translate(450,232) rotate(14)"><rect x="8" y="-30" width="60" height="80" rx="6" fill="#f3ede0" stroke="#d9d0bb" stroke-width="2"/><rect x="14" y="-24" width="20" height="9" rx="3" fill="#ffb238"/></g>
+      <g>
+        <ellipse cx="205" cy="222" rx="90" ry="16" fill="#000" opacity="0.2"/>
+        <path d="M 115 240 Q 115 140 205 128 Q 295 140 295 240 Z" fill="url(#shirtHsp)"/>
+        <circle cx="205" cy="98" r="46" fill="url(#headHsp)"/>
+        <path d="M 163 74 Q 205 44 247 74 Q 247 58 205 52 Q 163 58 163 74 Z" fill="#3a2a1a"/>
+        <path d="M 150 150 Q 128 100 172 84 Q 184 80 187 92 Q 158 106 166 150 Z" fill="url(#shirtHsp)"/>
+        <circle cx="178" cy="90" r="13" fill="url(#headHsp)"/>
+      </g>
+      <g>
+        <ellipse cx="695" cy="222" rx="90" ry="16" fill="#000" opacity="0.2"/>
+        <path d="M 605 240 Q 605 140 695 128 Q 785 140 785 240 Z" fill="url(#shirtAsp)"/>
+        <rect x="649" y="58" width="92" height="78" rx="24" fill="url(#headAsp)"/>
+        <rect x="672" y="82" width="16" height="11" rx="4" fill="#0c2230"/>
+        <rect x="712" y="82" width="16" height="11" rx="4" fill="#0c2230"/>
+        <rect x="688" y="38" width="8" height="20" rx="4" fill="#4a90b8"/>
+        <circle cx="692" cy="32" r="7" fill="#8fd0ff"/>
+        <path d="M 750 150 Q 772 100 728 84 Q 716 80 713 92 Q 742 106 734 150 Z" fill="url(#shirtAsp)"/>
+        <rect x="712" y="86" width="22" height="16" rx="5" fill="url(#headAsp)"/>
+      </g>
+    </svg>
+  </div>
+  <div class="scene-overlay"></div>
+
+  <div class="logo-mark"><span class="bar"></span> LOGIC · PAIR · AI <span class="bar"></span></div>
+  <h1 class="title">Logic Pair <span class="p">AI</span></h1>
+  <p class="subtitle">// master the four conditional propositions</p>
+
+  <div class="rail" aria-hidden="true">
+    <div class="rail-node done"><span class="rail-wire"></span><span class="rail-dot">✓</span><span class="rail-label">Cond.</span></div>
+    <div class="rail-node active"><span class="rail-wire"></span><span class="rail-dot">2</span><span class="rail-label">Conv.</span></div>
+    <div class="rail-node"><span class="rail-wire"></span><span class="rail-dot">3</span><span class="rail-label">Inv.</span></div>
+    <div class="rail-node"><span class="rail-dot">4</span><span class="rail-label">Contra.</span></div>
+  </div>
+
+  <div class="btn-col">
+    <button class="btn primary" id="btn-play"><span class="icon">▶</span> Play</button>
+    <button class="btn ghost" id="btn-learn"><span class="icon">📚</span> Learn</button>
+    <button class="btn ghost" id="btn-howto"><span class="icon">❓</span> How to Play</button>
+    <button class="btn ghost" id="btn-settings"><span class="icon">⚙</span> Settings</button>
+    <button class="btn ghost small" data-nav="screen-dashboard">← Dashboard</button>
+  </div>
+</section>
+
+<!-- ========== DIFFICULTY ========== -->
+<section class="screen" id="screen-difficulty">
+  <h1 class="title" style="font-size:clamp(1.6rem,4.5vw,2.2rem)">Choose Your Challenge</h1>
+  <p class="subtitle">more proposition sets = more decoys on the board</p>
+  <div class="diff-grid">
+    <button class="diff-card easy" data-difficulty="easy">
+      <span class="dot"></span>
+      <h3>🟢 Easy</h3>
+      <div class="meta">1 proposition set<br>8 cards · AI accuracy ~30%</div>
+    </button>
+    <button class="diff-card medium" data-difficulty="medium">
+      <span class="dot"></span>
+      <h3>🟡 Medium</h3>
+      <div class="meta">2 proposition sets<br>16 cards · AI accuracy ~60%</div>
+    </button>
+    <button class="diff-card hard" data-difficulty="hard">
+      <span class="dot"></span>
+      <h3>🔴 Hard</h3>
+      <div class="meta">3 proposition sets<br>24 cards · AI accuracy ~90%</div>
+    </button>
+  </div>
+  <button class="btn ghost small" id="btn-back-splash-1">← Back</button>
+</section>
+
+<!-- ========== LOADING ========== -->
+<section class="screen" id="screen-loading">
+  <div class="loader"></div>
+  <p class="subtitle" id="loading-text">Preparing the Game...</p>
+</section>
+
+<!-- ========== GAME ========== -->
+<section class="screen" id="screen-game">
+  <div class="scene-wrap game-photo-bg" aria-hidden="true"></div>
+  <div class="scene-overlay"></div>
+
+  <div class="tabletop-panel">
+    <div class="topbar">
+      <span class="diff-pill" id="hud-difficulty">EASY</span>
+      <span id="hud-topic">Target hidden — read carefully</span>
+      <span class="diff-pill" id="hud-timer">⏱ 00:00</span>
+    </div>
+
+    <div class="rail" id="game-rail"></div>
+    <div class="matched-tracker" id="matched-tracker"></div>
+
+    <div class="turn-banner human" id="turn-banner">Your Turn</div>
+    <div class="ai-sub" id="ai-sub"></div>
+
+    <div class="board" id="board"></div>
+
+    <div class="scoreboard">
+      <div class="score-item human"><div class="who" id="score-human-label">👤 You</div><div class="num" id="score-human">0</div></div>
+      <div class="score-item ai"><div class="who" id="score-ai-label">🤖 AI</div><div class="num" id="score-ai">0</div></div>
+    </div>
+
+    <div class="game-controls">
+      <button class="btn ghost small" id="btn-quit">Quit to Menu</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========== RESULT ========== -->
+<section class="screen" id="screen-result">
+  <h1 class="title result-title" id="result-title">You Win!</h1>
+  <p class="subtitle" id="result-sub">Sequence complete: Conditional → Converse → Inverse → Contrapositive</p>
+  <div class="result-scores">
+    <div class="col"><div class="who">👤 You</div><div class="n" id="final-human">0</div></div>
+    <div class="col"><div class="who">🤖 AI</div><div class="n" id="final-ai">0</div></div>
+  </div>
+  <div class="btn-col">
+    <button class="btn primary" id="btn-play-again">Play Again</button>
+    <button class="btn ghost" id="btn-result-menu">Back to Menu</button>
+    <button class="btn ghost" data-nav="screen-dashboard">← Dashboard</button>
+  </div>
+</section>
+
+<!-- ========== LEARN MODE (full screen) ========== -->
+<section class="screen" id="screen-learn-full">
+  <div class="topnav"><button class="btn ghost small" data-nav="screen-dashboard">← Dashboard</button><span class="spacer"></span></div>
+  <h1 class="title" style="font-size:clamp(1.6rem,4.5vw,2.2rem)">📖 Learn Mode</h1>
+  <p class="subtitle">// step through the four conditional forms</p>
+  <div class="lesson-progress" id="lesson-progress"></div>
+  <div class="lesson-card" id="lesson-card"></div>
+  <div class="lesson-nav">
+    <button class="btn ghost small" id="lesson-prev">← Back</button>
+    <button class="btn primary small" id="lesson-next">Next →</button>
+  </div>
+</section>
+
+<!-- ========== STATEMENT ANALYZER ========== -->
+<section class="screen" id="screen-analyzer">
+  <div class="topnav"><button class="btn ghost small" data-nav="screen-dashboard">← Dashboard</button><span class="spacer"></span></div>
+  <h1 class="title" style="font-size:clamp(1.6rem,4.5vw,2.2rem)">🔍 Statement Analyzer</h1>
+  <p class="subtitle">// type an "if...then" (or "...if...") statement</p>
+  <textarea class="analyzer-input" id="analyzer-input" placeholder="e.g. A triangle is equilateral if it has three equal sides."></textarea>
+  <div style="margin-top:10px; max-width:640px; width:100%;">
+    <span class="example-chip" data-ex="If a number is divisible by 10, then it is divisible by 5.">divisibility example</span>
+    <span class="example-chip" data-ex="A triangle is equilateral if it has three equal sides.">triangle example</span>
+    <span class="example-chip" data-ex="If two lines are parallel, then they never intersect.">parallel lines example</span>
+  </div>
+  <div class="btn-col" style="margin-top:14px;">
+    <button class="btn primary" id="btn-analyze">Analyze</button>
+  </div>
+  <div class="analyzer-out" id="analyzer-out"></div>
+</section>
+
+<!-- ========== BUILD YOUR OWN PROPOSITION ========== -->
+<section class="screen" id="screen-builder">
+  <div class="topnav"><button class="btn ghost small" data-nav="screen-dashboard">← Dashboard</button><span class="spacer"></span></div>
+  <h1 class="title" style="font-size:clamp(1.6rem,4.5vw,2.2rem)">🧩 Build Your Own Proposition</h1>
+  <p class="subtitle">// drag or tap words into the right slot</p>
+  <div class="builder-bank" id="builder-bank"></div>
+  <div class="builder-slots">
+    <div class="slot-row"><span class="slot-tag" id="tag-if" style="cursor:pointer;">▸ IF</span><div class="slot" id="slot-if" data-slot="if"></div></div>
+    <div class="slot-row"><span class="slot-tag" id="tag-then" style="cursor:pointer;">THEN</span><div class="slot" id="slot-then" data-slot="then"></div></div>
+  </div>
+  <div class="btn-col">
+    <button class="btn primary" id="btn-builder-check">Check My Proposition</button>
+    <button class="btn ghost small" id="btn-builder-reset">Reset</button>
+    <button class="btn ghost small" id="btn-builder-new">New Words</button>
+  </div>
+  <div class="truth-explain" id="builder-feedback"></div>
+</section>
+
+<!-- ========== TRUTH TESTER ========== -->
+<section class="screen" id="screen-truth">
+  <div class="topnav"><button class="btn ghost small" data-nav="screen-dashboard">← Dashboard</button><span class="spacer"></span></div>
+  <h1 class="title" style="font-size:clamp(1.6rem,4.5vw,2.2rem)">✅ Truth Tester</h1>
+  <p class="subtitle">// is this conditional statement true or false?</p>
+  <div class="truth-card">
+    <div class="mono" id="truth-counter" style="color:var(--text-muted); font-size:.78rem; margin-bottom:10px;"></div>
+    <div class="truth-statement" id="truth-statement"></div>
+    <div class="truth-btns">
+      <button class="btn primary small" id="truth-true">True</button>
+      <button class="btn ghost small" id="truth-false">False</button>
+    </div>
+    <div class="truth-explain" id="truth-explain"></div>
+  </div>
+  <button class="btn ghost small" id="truth-next">Next Statement →</button>
+</section>
+
+<!-- ========== VISUAL LOGIC ========== -->
+<section class="screen" id="screen-visual">
+  <div class="topnav"><button class="btn ghost small" data-nav="screen-dashboard">← Dashboard</button><span class="spacer"></span></div>
+  <h1 class="title" style="font-size:clamp(1.6rem,4.5vw,2.2rem)">👁 Visual Logic</h1>
+  <p class="subtitle">// see the swap and the negation, not just read it</p>
+  <div class="visual-tabs" id="visual-tabs">
+    <button class="active" data-form="cond">Conditional</button>
+    <button data-form="conv">Converse (swap)</button>
+    <button data-form="inv">Inverse (negate)</button>
+    <button data-form="contra">Contrapositive (both)</button>
+  </div>
+  <div class="visual-box" id="visual-box"></div>
+  <div class="btn-col">
+    <button class="btn ghost small" id="btn-visual-next">🔀 Next Statement →</button>
+  </div>
+</section>
+
+<!-- ========== ADAPTIVE PRACTICE ========== -->
+<section class="screen" id="screen-practice">
+  <div class="topnav"><button class="btn ghost small" data-nav="screen-dashboard">← Dashboard</button><span class="spacer"></span></div>
+  <h1 class="title" style="font-size:clamp(1.6rem,4.5vw,2.2rem)">🎯 Adaptive Practice</h1>
+  <p class="subtitle">// the AI weights new questions toward your weakest skill</p>
+  <div class="mastery-card" id="practice-stats"></div>
+  <div class="btn-col">
+    <button class="btn primary" id="btn-practice-start">Generate Practice Set</button>
+  </div>
+  <div id="practice-quiz-area" style="max-width:640px; width:100%; margin-top:16px;"></div>
+</section>
+
+<!-- ========== MOCK EXAM SETUP ========== -->
+<section class="screen" id="screen-exam-setup">
+  <div class="topnav"><button class="btn ghost small" data-nav="screen-dashboard">← Dashboard</button><span class="spacer"></span></div>
+  <h1 class="title" style="font-size:clamp(1.6rem,4.5vw,2.2rem)">📝 Mock Exams</h1>
+  <p class="subtitle">// classroom-style tests, mixed question types</p>
+  <div class="diff-grid">
+    <button class="diff-card easy" data-items="10"><span class="dot"></span><h3>10 Items</h3><div class="meta">Quick check<br>~5 minutes</div></button>
+    <button class="diff-card medium" data-items="20"><span class="dot"></span><h3>20 Items</h3><div class="meta">Standard test<br>~12 minutes</div></button>
+    <button class="diff-card hard" data-items="40"><span class="dot"></span><h3>40 Items</h3><div class="meta">Full exam<br>~25 minutes</div></button>
+  </div>
+</section>
+
+<!-- ========== MOCK EXAM (running) ========== -->
+<section class="screen" id="screen-exam">
+  <div class="topnav" style="max-width:700px;">
+    <span class="diff-pill mono" id="exam-progress-label">Item 1 / 10</span>
+    <span class="diff-pill mono" id="exam-timer">⏱ 00:00</span>
+  </div>
+  <div class="exam-progress-track"><div class="exam-progress-fill" id="exam-progress-fill" style="width:0%"></div></div>
+  <div class="exam-card">
+    <div class="exam-qtext" id="exam-qtext"></div>
+    <div class="exam-opts" id="exam-opts"></div>
+  </div>
+  <div class="game-controls">
+    <button class="btn ghost small" id="btn-exam-quit">Quit Exam</button>
+    <button class="btn primary small" id="btn-exam-next">Next Item →</button>
+  </div>
+</section>
+
+<!-- ========== MOCK EXAM RESULT ========== -->
+<section class="screen" id="screen-exam-result">
+  <h1 class="title result-title" id="exam-result-title">Exam Complete</h1>
+  <div class="result-scores">
+    <div class="col"><div class="who">Score</div><div class="n" id="exam-final-score">0/0</div></div>
+    <div class="col"><div class="who">Accuracy</div><div class="n" id="exam-final-acc">0%</div></div>
+    <div class="col"><div class="who">Time</div><div class="n" id="exam-final-time">0:00</div></div>
+  </div>
+  <p class="subtitle" id="exam-most-missed"></p>
+  <div class="btn-col">
+    <button class="btn primary" id="btn-exam-review">Review Answers</button>
+    <button class="btn ghost" data-nav="screen-exam-setup">Take Another Exam</button>
+    <button class="btn ghost" data-nav="screen-dashboard">← Dashboard</button>
+  </div>
+  <div id="exam-review-area" style="max-width:700px; width:100%; margin-top:16px;"></div>
+</section>
+
+<!-- ========== READINESS ASSESSMENT ========== -->
+<section class="screen" id="screen-readiness">
+  <div class="topnav"><button class="btn ghost small" data-nav="screen-dashboard">← Dashboard</button><span class="spacer"></span></div>
+  <h1 class="title" style="font-size:clamp(1.6rem,4.5vw,2.2rem)">📊 Readiness Assessment</h1>
+  <p class="subtitle">// are you prepared for the real exam?</p>
+  <div class="readiness-ring">
+    <div class="readiness-score" id="readiness-score">--%</div>
+    <div class="readiness-status" id="readiness-status-badge">Not enough data yet</div>
+  </div>
+  <div class="mastery-card" id="readiness-detail"></div>
+  <div class="btn-col">
+    <button class="btn ghost" data-nav="screen-practice">Review Weak Areas</button>
+    <button class="btn ghost" data-nav="screen-exam-setup">Take a Mock Exam</button>
+  </div>
+</section>
+
+<!-- ========== MASTERY TRACKER ========== -->
+<section class="screen" id="screen-mastery">
+  <div class="topnav"><button class="btn ghost small" data-nav="screen-dashboard">← Dashboard</button><span class="spacer"></span></div>
+  <h1 class="title" style="font-size:clamp(1.6rem,4.5vw,2.2rem)">📈 Mastery Tracker</h1>
+  <p class="subtitle">// your competency, form by form</p>
+  <div class="mastery-card" id="mastery-stars"></div>
+  <div class="strengths-weak" id="strengths-weak"></div>
+</section>
+
+<!-- ========== BATTLE A PLAYER — SETUP ========== -->
+<section class="screen" id="screen-battle-setup">
+  <div class="topnav"><button class="btn ghost small" data-nav="screen-dashboard">← Dashboard</button><span class="spacer"></span></div>
+  <h1 class="title" style="font-size:clamp(1.6rem,4.5vw,2.2rem)">👥 Battle a Player</h1>
+  <p class="subtitle">// same-device pass-and-play (no account or room code needed)</p>
+  <div class="diff-grid">
+    <button class="diff-card easy" data-difficulty="easy"><span class="dot"></span><h3>🟢 Easy</h3><div class="meta">1 proposition set · 8 cards</div></button>
+    <button class="diff-card medium" data-difficulty="medium"><span class="dot"></span><h3>🟡 Medium</h3><div class="meta">2 proposition sets · 16 cards</div></button>
+    <button class="diff-card hard" data-difficulty="hard"><span class="dot"></span><h3>🔴 Hard</h3><div class="meta">3 proposition sets · 24 cards</div></button>
+  </div>
+  <p class="empty-note">Player 1 and Player 2 take turns on this device — pass it over when the banner says whose turn it is.</p>
+</section>
+
+<!-- ========== ACHIEVEMENTS ========== -->
+<section class="screen" id="screen-achievements">
+  <div class="topnav"><button class="btn ghost small" data-nav="screen-dashboard">← Dashboard</button><span class="spacer"></span></div>
+  <h1 class="title" style="font-size:clamp(1.6rem,4.5vw,2.2rem)">🏆 Achievements</h1>
+  <p class="subtitle">// unlock badges as you play and practice</p>
+  <div class="badge-grid" id="badge-grid"></div>
+</section>
+
+<!-- ========== TEACHER MODE ========== -->
+<section class="screen" id="screen-teacher">
+  <div class="topnav"><button class="btn ghost small" data-nav="screen-dashboard">← Dashboard</button><span class="spacer"></span></div>
+  <h1 class="title" style="font-size:clamp(1.6rem,4.5vw,2.2rem)">👨‍🏫 Teacher Mode</h1>
+  <p class="subtitle">// upload propositions as CSV or JSON to extend the question bank</p>
+  <div class="teacher-upload" id="teacher-upload">
+    <div style="font-size:2rem;">📤</div>
+    <div style="margin-top:6px;">Click to upload a .csv or .json file</div>
+    <div class="mono" style="color:var(--text-muted); font-size:.72rem; margin-top:6px;">columns/keys: topic, p, q, notP, notQ</div>
+    <input type="file" id="teacher-file" accept=".csv,.json" style="display:none">
+  </div>
+  <div id="teacher-preview"></div>
+  <h3 style="font-family:'Space Grotesk',sans-serif; max-width:700px; width:100%;">This Session's Class Performance</h3>
+  <table class="teacher-table" id="teacher-class-table"></table>
+  <div class="btn-col">
+    <button class="btn ghost small" id="btn-teacher-export">Download Session Results (.csv)</button>
+  </div>
+</section>
+
+<!-- ========== LEARNING JOURNEY ========== -->
+<section class="screen" id="screen-journey">
+  <div class="topnav"><button class="btn ghost small" data-nav="screen-dashboard">← Dashboard</button><span class="spacer"></span></div>
+  <h1 class="title" style="font-size:clamp(1.6rem,4.5vw,2.2rem)">🗺 Learning Journey</h1>
+  <p class="subtitle">// the full roadmap, from welcome to complete mastery</p>
+  <div class="journey-track" id="journey-track"></div>
+</section>
+
+<!-- ========== ABOUT / VISION ========== -->
+<section class="screen" id="screen-about">
+  <div class="topnav"><button class="btn ghost small" data-nav="screen-dashboard">← Dashboard</button><span class="spacer"></span></div>
+  <h1 class="title" style="font-size:clamp(1.6rem,4.5vw,2.2rem)">ℹ️ About AI Propose</h1>
+  <div class="about-box">
+    AI Propose is a gamified learning platform built around one topic: conditional propositions — the Conditional, Converse, Inverse, and Contrapositive. Instead of pure memorization, it mixes guided lessons, an AI tutor, progressively harder hints, adaptive practice that targets your weak spots, mock exams with a readiness score, a mastery tracker, and competitive play against the AI or another player at your own pace. Teachers can extend the question bank and see session-level performance, while students get a single hub to learn, practice, test, and play — all built around the same four conditional forms, so every mode reinforces the others.
+  </div>
+</section>
+
+<!-- ========== HOW TO PLAY MODAL ========== -->
+<div class="modal-overlay" id="modal-howto">
+  <div class="modal">
+    <h2>❓ How to Play</h2>
+    <ol class="step-list">
+      <li><span class="step-num">01</span> Every game centers on one hidden <b>target proposition</b>, mixed on the board with decoy cards from other propositions. Read every card — don't just memorize positions.</li>
+      <li><span class="step-num">02</span> Each turn you flip cards trying to complete the <b>current objective</b> shown above the board, in this fixed order: Conditional → Converse → Inverse → Contrapositive.</li>
+      <li><span class="step-num">03</span> You must flip the <b>IF card first</b>, then hunt for its matching <b>THEN card</b>. Flipping a THEN card (or the wrong form) as your first pick doesn't count — your turn ends and it flips back down.</li>
+      <li><span class="step-num">04</span> Get the IF card right and it stays face up while you hunt for its THEN partner next.</li>
+      <li><span class="step-num">05</span> Find the partner correctly and the pair locks in — you score, and play proceeds to the next proposition form. <b style="color:var(--wrong)">Pick wrong at any point, though, and ALL progress resets — every matched pair flips back down and play returns to Conditional.</b> Play carefully!</li>
+      <li><span class="step-num">06</span> The AI takes its turn the same way, and its mistakes reset progress too. Watch it think — easy AI forgets fast, hard AI remembers almost everything.</li>
+      <li><span class="step-num">07</span> Whoever completes all four stages first wins the round, plus a 50 point bonus.</li>
+    </ol>
+    <div class="modal-close-row"><button class="btn primary small close-modal">Got it</button></div>
+  </div>
+</div>
+
+<!-- ========== LEARN MODE MODAL ========== -->
+<div class="modal-overlay" id="modal-learn">
+  <div class="modal">
+    <h2>📚 Learn: The Four Conditional Forms</h2>
+    <p style="color:var(--text-muted); font-size:.9rem; margin-top:-8px;">Every conditional proposition has a hypothesis <b class="mono" style="color:var(--signal)">p</b> and a conclusion <b class="mono" style="color:var(--then-pill)">q</b>. Swapping and negating them produces three related forms.</p>
+
+    <div class="learn-example">
+      <div class="pq">p = <b>"a number is divisible by 10"</b> &nbsp; · &nbsp; q = <b>"it is divisible by 5"</b></div>
+      <div class="form-row"><span class="form-tag tag-cond">Conditional</span> If p, then q — the original statement.</div>
+      <div class="form-row"><span class="form-tag tag-conv">Converse</span> If q, then p — swap the two parts.</div>
+      <div class="form-row"><span class="form-tag tag-inv">Inverse</span> If not p, then not q — negate both parts of the original.</div>
+      <div class="form-row"><span class="form-tag tag-contra">Contrapositive</span> If not q, then not p — swap and negate.</div>
+    </div>
+
+    <div class="quiz-box">
+      <div class="quiz-q" id="quiz-question">What is the <b>Converse</b> of: "If a quadrilateral is a square, then it is a rectangle"?</div>
+      <div class="quiz-opts" id="quiz-opts"></div>
+      <div class="quiz-feedback" id="quiz-feedback"></div>
+    </div>
+
+    <div class="modal-close-row"><button class="btn primary small close-modal">Close</button></div>
+  </div>
+</div>
+
+<!-- ========== SETTINGS MODAL ========== -->
+<div class="modal-overlay" id="modal-settings">
+  <div class="modal" style="max-width:380px;">
+    <h2>⚙ Settings</h2>
+    <label style="display:flex; align-items:center; gap:10px; font-size:.95rem; margin-bottom:10px;">
+      <input type="checkbox" id="toggle-sound" checked style="width:18px;height:18px;"> Sound effects
+    </label>
+    <div class="modal-close-row"><button class="btn primary small close-modal">Done</button></div>
+  </div>
+</div>
+
+<!-- ========== AI TUTOR (floating, all screens) ========== -->
+<button class="tutor-fab" id="tutor-fab" title="AI Tutor" aria-label="Open AI Tutor">🤖</button>
+<div class="tutor-panel" id="tutor-panel">
+  <h4>🤖 AI Tutor</h4>
+  <div id="tutor-messages"></div>
+  <button class="btn ghost small" id="tutor-more" style="width:100%;">Give me another tip</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ===================== DATA ===================== */
+  const PROPOSITIONS = [
+    { topic:"Divisibility by 10 & 5",
+      cond:["a number is divisible by 10","it is divisible by 5"],
+      conv:["a number is divisible by 5","it is divisible by 10"],
+      inv:["a number is not divisible by 10","it is not divisible by 5"],
+      contra:["a number is not divisible by 5","it is not divisible by 10"] },
+    { topic:"Squares & Rectangles",
+      cond:["a quadrilateral is a square","it is a rectangle"],
+      conv:["a quadrilateral is a rectangle","it is a square"],
+      inv:["a quadrilateral is not a square","it is not a rectangle"],
+      contra:["a quadrilateral is not a rectangle","it is not a square"] },
+    { topic:"Right Angles",
+      cond:["an angle measures exactly 90°","it is a right angle"],
+      conv:["an angle is a right angle","it measures exactly 90°"],
+      inv:["an angle does not measure 90°","it is not a right angle"],
+      contra:["an angle is not a right angle","it does not measure 90°"] },
+    { topic:"Equilateral Triangles",
+      cond:["a triangle has three equal sides","it is equilateral"],
+      conv:["a triangle is equilateral","it has three equal sides"],
+      inv:["a triangle does not have three equal sides","it is not equilateral"],
+      contra:["a triangle is not equilateral","it does not have three equal sides"] },
+    { topic:"Numbers Ending in Zero",
+      cond:["a number ends in 0","it is divisible by 10"],
+      conv:["a number is divisible by 10","it ends in 0"],
+      inv:["a number does not end in 0","it is not divisible by 10"],
+      contra:["a number is not divisible by 10","it does not end in 0"] },
+    { topic:"Parallel Lines",
+      cond:["two lines are parallel","they never intersect"],
+      conv:["two lines never intersect","they are parallel"],
+      inv:["two lines are not parallel","they intersect"],
+      contra:["two lines intersect","they are not parallel"] },
+    { topic:"Even Integers",
+      cond:["an integer is even","it is divisible by 2"],
+      conv:["an integer is divisible by 2","it is even"],
+      inv:["an integer is not even","it is not divisible by 2"],
+      contra:["an integer is not divisible by 2","it is not even"] },
+    { topic:"Isosceles Triangles",
+      cond:["a triangle has two equal sides","it is isosceles"],
+      conv:["a triangle is isosceles","it has two equal sides"],
+      inv:["a triangle does not have two equal sides","it is not isosceles"],
+      contra:["a triangle is not isosceles","it does not have two equal sides"] }
+  ];
+
+  const STAGES = [
+    {key:"cond", label:"Conditional"},
+    {key:"conv", label:"Converse"},
+    {key:"inv", label:"Inverse"},
+    {key:"contra", label:"Contrapositive"}
+  ];
+
+  const DIFF = {
+    easy:   {sets:1, accuracy:0.30, memory:0.0},
+    medium: {sets:2, accuracy:0.60, memory:0.5},
+    hard:   {sets:3, accuracy:0.90, memory:0.95}
+  };
+
+  /* ===================== STATE ===================== */
+  let state = null;
+  let soundOn = true;
+
+  /* ===================== SOUND (WebAudio, no assets) ===================== */
+  let actx = null;
+  function ctx(){ if(!actx){ actx = new (window.AudioContext||window.webkitAudioContext)(); } return actx; }
+  function tone(freq, dur, type, delay, vol){
+    if(!soundOn) return;
+    try{
+      const c = ctx();
+      const t0 = c.currentTime + (delay||0);
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = type||'sine';
+      osc.frequency.setValueAtTime(freq, t0);
+      gain.gain.setValueAtTime(0, t0);
+      gain.gain.linearRampToValueAtTime(vol!==undefined?vol:0.12, t0+0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0+dur);
+      osc.connect(gain); gain.connect(c.destination);
+      osc.start(t0); osc.stop(t0+dur+0.02);
+    }catch(e){}
+  }
+  const SFX = {
+    flip:()=>tone(520,0.09,'square'),
+    correct:()=>{tone(660,0.12,'triangle',0); tone(880,0.16,'triangle',0.1);},
+    wrong:()=>{tone(220,0.22,'sawtooth',0); tone(160,0.24,'sawtooth',0.08);},
+    thinking:()=>tone(400,0.08,'sine',0,0.05),
+    victory:()=>{[523,659,784,1046].forEach((f,i)=>tone(f,0.22,'triangle',i*0.12));},
+    defeat:()=>{[440,392,330,262].forEach((f,i)=>tone(f,0.26,'sine',i*0.14));}
+  };
+
+  /* ===================== SCREEN NAV ===================== */
+  function showScreen(id){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+  function openModal(id){ document.getElementById(id).classList.add('active'); }
+  function closeModal(id){ document.getElementById(id).classList.remove('active'); }
+  document.querySelectorAll('.close-modal').forEach(btn=>{
+    btn.addEventListener('click', e=>{
+      e.target.closest('.modal-overlay').classList.remove('active');
+    });
+  });
+  document.querySelectorAll('.modal-overlay').forEach(ov=>{
+    ov.addEventListener('click', e=>{ if(e.target===ov) ov.classList.remove('active'); });
+  });
+
+  document.getElementById('btn-play').addEventListener('click', ()=>showScreen('screen-difficulty'));
+  document.getElementById('btn-learn').addEventListener('click', ()=>openModal('modal-learn'));
+  document.getElementById('btn-howto').addEventListener('click', ()=>openModal('modal-howto'));
+  document.getElementById('btn-settings').addEventListener('click', ()=>openModal('modal-settings'));
+  document.getElementById('btn-back-splash-1').addEventListener('click', ()=>showScreen('screen-splash'));
+  document.getElementById('btn-quit').addEventListener('click', ()=>{ clearInterval(state && state.timerHandle); showScreen('screen-splash'); });
+  document.getElementById('btn-result-menu').addEventListener('click', ()=>showScreen('screen-splash'));
+  document.getElementById('btn-play-again').addEventListener('click', ()=>showScreen('screen-difficulty'));
+  document.getElementById('toggle-sound').addEventListener('change', e=>{ soundOn = e.target.checked; });
+
+  document.querySelectorAll('#screen-difficulty .diff-card').forEach(card=>{
+    card.addEventListener('click', ()=> startGame(card.dataset.difficulty, 'ai'));
+  });
+
+  /* ===================== LEARN MODE QUIZ ===================== */
+  (function initQuiz(){
+    const opts = [
+      {text:"If a quadrilateral is a rectangle, then it is a square.", right:true},
+      {text:"If a quadrilateral is not a square, then it is not a rectangle.", right:false},
+      {text:"If a quadrilateral is not a rectangle, then it is not a square.", right:false}
+    ];
+    const shuffled = opts.slice().sort(()=>Math.random()-0.5);
+    const wrap = document.getElementById('quiz-opts');
+    const fb = document.getElementById('quiz-feedback');
+    shuffled.forEach(o=>{
+      const b = document.createElement('button');
+      b.className = 'quiz-opt';
+      b.textContent = o.text;
+      b.addEventListener('click', ()=>{
+        document.querySelectorAll('.quiz-opt').forEach(x=>x.disabled=true);
+        b.classList.add(o.right?'right':'wrong');
+        fb.textContent = o.right
+          ? "Correct — the converse swaps p and q: q becomes the hypothesis, p becomes the conclusion."
+          : "Not quite — that's the inverse or contrapositive. The converse only swaps p and q, no negation.";
+        if(!o.right){
+          shuffled.forEach((oo,i)=>{ if(oo.right) wrap.children[i].classList.add('right'); });
+        }
+      });
+      wrap.appendChild(b);
+    });
+  })();
+
+  /* ===================== GAME SETUP ===================== */
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+    return a;
+  }
+
+  function buildCards(numSets){
+    const pool = shuffle(PROPOSITIONS.map((p,i)=>({...p, idx:i})));
+    const chosen = pool.slice(0, numSets);
+    const targetPos = Math.floor(Math.random()*chosen.length);
+    let cards = [];
+    let cid = 0;
+    chosen.forEach((set, setPos)=>{
+      const isTarget = setPos === targetPos;
+      STAGES.forEach(stage=>{
+        const pair = set[stage.key];
+        cards.push({id:cid++, form:stage.key, part:'IF', text:pair[0], isTarget, setLabel:set.topic, matched:false, revealed:false});
+        cards.push({id:cid++, form:stage.key, part:'THEN', text:pair[1], isTarget, setLabel:set.topic, matched:false, revealed:false});
+      });
+    });
+    cards = shuffle(cards);
+    return {cards, targetTopic: chosen[targetPos].topic};
+  }
+
+  function startGame(difficulty, mode){
+    showScreen('screen-loading');
+    document.getElementById('loading-text').textContent = 'Preparing the Game...';
+    setTimeout(()=>{
+      const cfg = DIFF[difficulty];
+      const {cards, targetTopic} = buildCards(cfg.sets);
+      state = {
+        difficulty, cfg, cards, targetTopic, mode: mode || 'ai',
+        stageIndex:0, turn:'human', firstFlip:null, boardLocked:false,
+        humanScore:0, aiScore:0, revealHistory:new Set(), aiKnown:new Map(),
+        seconds:0, timerHandle:null, gameOver:false
+      };
+      renderGame();
+      showScreen('screen-game');
+      state.timerHandle = setInterval(tickTimer, 1000);
+      Stats.record('gamesPlayed');
+    }, 900);
+  }
+
+  document.querySelectorAll('#screen-battle-setup .diff-card').forEach(card=>{
+    card.addEventListener('click', ()=> startGame(card.dataset.difficulty, 'player2'));
+  });
+
+  function tickTimer(){
+    if(!state || state.gameOver) return;
+    state.seconds++;
+    const m = String(Math.floor(state.seconds/60)).padStart(2,'0');
+    const s = String(state.seconds%60).padStart(2,'0');
+    document.getElementById('hud-timer').textContent = `⏱ ${m}:${s}`;
+  }
+
+  /* ===================== RENDER ===================== */
+  function renderGame(){
+    document.getElementById('hud-difficulty').textContent = state.difficulty.toUpperCase();
+    document.getElementById('hud-topic').textContent = `${state.cards.length} cards — pick the IF card first, then its THEN partner. One wrong pick resets ALL progress!`;
+    document.getElementById('score-human-label').textContent = state.mode === 'player2' ? '👤 Player 1' : '👤 You';
+    document.getElementById('score-ai-label').textContent = state.mode === 'player2' ? '👤 Player 2' : '🤖 AI';
+    renderRail();
+    renderBoard();
+    updateScores();
+    updateTurnBanner();
+  }
+
+  function renderRail(){
+    const rail = document.getElementById('game-rail');
+    rail.innerHTML = '';
+    STAGES.forEach((s,i)=>{
+      const done = i < state.stageIndex;
+      const active = i === state.stageIndex;
+      const node = document.createElement('div');
+      node.className = 'rail-node' + (done?' done':'') + (active?' active':'');
+      node.innerHTML = `<span class="rail-wire"></span><span class="rail-dot">${done?'✓':(i+1)}</span><span class="rail-label">${s.label}</span>`;
+      rail.appendChild(node);
+    });
+    const tracker = document.getElementById('matched-tracker');
+    if(tracker){
+      tracker.innerHTML = STAGES.map((s,i)=>{
+        const cls = i < state.stageIndex ? 'locked-in' : (i === state.stageIndex ? 'current' : '');
+        const mark = i < state.stageIndex ? '✓ ' : '';
+        return `<span class="matched-pill ${cls}">${mark}${s.label}</span>`;
+      }).join('');
+    }
+  }
+
+  function renderBoard(){
+    const board = document.getElementById('board');
+    board.innerHTML = '';
+    state.cards.forEach(card=>{
+      const el = document.createElement('div');
+      el.className = 'card' + (card.revealed?' revealed':'') + (card.matched?' matched':'');
+      el.tabIndex = 0;
+      el.setAttribute('role','button');
+      el.setAttribute('aria-label', card.revealed||card.matched ? `${card.part}: ${card.text}` : 'Hidden card');
+      el.dataset.id = card.id;
+      el.innerHTML = `
+        <div class="card-inner">
+          <div class="card-face card-back"><span class="mark">p → q</span></div>
+          <div class="card-face card-front">
+            <span class="card-part-tag ${card.part}">${card.part}</span>
+            <span class="card-text">${card.text}</span>
+          </div>
+        </div>`;
+      el.addEventListener('click', ()=> onCardClick(card));
+      el.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); onCardClick(card); }});
+      board.appendChild(el);
+    });
+  }
+
+  function updateScores(){
+    document.getElementById('score-human').textContent = state.humanScore;
+    document.getElementById('score-ai').textContent = state.aiScore;
+  }
+
+  function updateTurnBanner(text, sub){
+    const banner = document.getElementById('turn-banner');
+    const subEl = document.getElementById('ai-sub');
+    if(state.turn === 'human' || state.turn === 'human2'){
+      const label = state.mode === 'player2' ? (state.turn === 'human2' ? "Player 2's Turn" : "Player 1's Turn") : 'Your Turn';
+      banner.className = 'turn-banner human';
+      banner.textContent = (text!==null && text!==undefined) ? text : `${label} — Find the ${STAGES[state.stageIndex] ? STAGES[state.stageIndex].label.toUpperCase() : ''} Pair`;
+      subEl.textContent = sub || '';
+    } else {
+      banner.className = 'turn-banner ai';
+      banner.textContent = text || `🤖 AI is Thinking...`;
+      subEl.textContent = sub || `Searching for ${STAGES[state.stageIndex] ? STAGES[state.stageIndex].label : ''}...`;
+    }
+  }
+
+  function findCardEl(id){ return document.querySelector(`.card[data-id="${id}"]`); }
+
+  function isCorrectForStage(card){
+    return card.isTarget && card.form === STAGES[state.stageIndex].key;
+  }
+  function isCorrectFirstPick(card){
+    return isCorrectForStage(card) && card.part === 'IF';
+  }
+
+  function resetProgress(){
+    state.stageIndex = 0;
+    state.cards.forEach(c=>{
+      c.matched = false;
+      c.revealed = false;
+      const el = findCardEl(c.id);
+      if(el) el.classList.remove('matched','revealed','wrong');
+    });
+    renderRail();
+  }
+
+  function lockBoard(v){
+    state.boardLocked = v;
+    document.getElementById('board').classList.toggle('locked', v);
+    document.querySelectorAll('.card').forEach(el=>el.classList.toggle('locked', v));
+  }
+
+  function markRevealed(card){
+    card.revealed = true;
+    state.revealHistory.add(card.id);
+    const el = findCardEl(card.id);
+    if(el) el.classList.add('revealed');
+    SFX.flip();
+  }
+  function markHidden(card){
+    card.revealed = false;
+    const el = findCardEl(card.id);
+    if(el) el.classList.remove('revealed','wrong');
+  }
+  function markMatched(card){
+    card.matched = true;
+    const el = findCardEl(card.id);
+    if(el) el.classList.add('matched');
+  }
+  function flashWrong(card){
+    const el = findCardEl(card.id);
+    if(el) el.classList.add('wrong');
+  }
+
+  /* ===================== HUMAN TURN ===================== */
+  // Pick one card first. If it's the correct half of the current objective,
+  // hold it and hunt for its partner. If the partner also matches, the
+  // pair is complete and play proceeds to the next proposition form.
+  function onCardClick(card){
+    if(state.gameOver || state.boardLocked || card.matched || card.revealed || state.turn==='ai') return;
+
+    markRevealed(card);
+
+    if(state.firstFlip === null){
+      if(isCorrectFirstPick(card)){
+        // correct first pick — hold it face up, wait for its partner
+        state.firstFlip = card;
+        updateTurnBanner(null, 'IF card found — now find its THEN partner.');
+      } else {
+        lockBoard(true);
+        flashWrong(card);
+        SFX.wrong();
+        setTimeout(()=>{
+          markHidden(card);
+          resetProgress();
+          lockBoard(false);
+          endTurn('human');
+        }, 950);
+      }
+      return;
+    }
+
+    // second pick — must be the matching THEN partner to complete the pair
+    const first = state.firstFlip;
+    state.firstFlip = null;
+    const completesPair = isCorrectForStage(card) && card.part === 'THEN';
+
+    lockBoard(true);
+    if(completesPair){
+      SFX.correct();
+      markMatched(first); markMatched(card);
+      if(state.mode==='player2' && state.turn==='human2'){ state.aiScore += 10; } else { state.humanScore += 10; }
+      const completedStage = STAGES[state.stageIndex];
+      state.stageIndex++;
+      renderRail(); updateScores();
+      lockBoard(false);
+      if(state.stageIndex >= STAGES.length){
+        updateTurnBanner(`✅ ${completedStage.label} matched!`, 'Sequence complete...');
+        setTimeout(()=> endGame('human'), 900);
+      } else {
+        const nextStage = STAGES[state.stageIndex];
+        updateTurnBanner(`✅ ${completedStage.label} matched!`, `Next up: find the ${nextStage.label} pair.`);
+        setTimeout(()=>{ if(!state.gameOver && state.turn==='human') updateTurnBanner(); }, 1300);
+      }
+    } else {
+      flashWrong(first); flashWrong(card);
+      SFX.wrong();
+      setTimeout(()=>{
+        markHidden(first); markHidden(card);
+        resetProgress();
+        lockBoard(false);
+        endTurn('human');
+      }, 950);
+    }
+  }
+
+  function endTurn(who){
+    if(state.gameOver) return;
+    if(state.mode === 'player2'){
+      state.turn = state.turn === 'human' ? 'human2' : 'human';
+      updateTurnBanner();
+      return;
+    }
+    state.turn = who === 'human' ? 'ai' : 'human';
+    if(state.turn === 'ai'){
+      updateTurnBanner('🤖 AI\'s Turn', 'Getting ready...');
+      setTimeout(aiTurnStep, 700);
+    } else {
+      updateTurnBanner();
+    }
+  }
+
+  /* ===================== AI TURN ===================== */
+  function aiPickCard(excludeCard, wantMatchPartOf){
+    // Determine the "correct" target for this pick, if the AI is trying to be smart.
+    const stage = STAGES[state.stageIndex].key;
+    let idealCard = null;
+    if(wantMatchPartOf){
+      idealCard = state.cards.find(c=>c.isTarget && c.form===stage && c.part!==wantMatchPartOf.part && !c.matched);
+    } else {
+      // must pick the IF half first now — mirrors the player-facing rule
+      const candidates = state.cards.filter(c=>c.isTarget && c.form===stage && c.part==='IF' && !c.matched);
+      idealCard = candidates[Math.floor(Math.random()*candidates.length)];
+    }
+
+    const remembersIdeal = idealCard && state.revealHistory.has(idealCard.id) && Math.random() < state.cfg.memory;
+    const playsAccurately = Math.random() < state.cfg.accuracy;
+
+    if(idealCard && remembersIdeal && playsAccurately){
+      return idealCard;
+    }
+    // otherwise pick a random unrevealed, unmatched card (excluding current pick target)
+    const pool = state.cards.filter(c=> !c.matched && !c.revealed && (!excludeCard || c.id!==excludeCard.id));
+    if(pool.length===0) return idealCard; // fallback
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
+
+  function aiTurnStep(){
+    if(state.gameOver || state.turn!=='ai') return;
+    updateTurnBanner('🤖 AI is Thinking...', `Searching for ${STAGES[state.stageIndex].label}...`);
+    SFX.thinking();
+
+    setTimeout(()=>{
+      const first = aiPickCard(null, null);
+      if(!first){ endTurn('ai'); return; }
+      markRevealed(first);
+
+      setTimeout(()=>{
+        if(isCorrectFirstPick(first)){
+          aiSecondFlip(first);
+        } else {
+          flashWrong(first);
+          SFX.wrong();
+          setTimeout(()=>{
+            markHidden(first);
+            resetProgress();
+            endTurn('ai');
+          }, 900);
+        }
+      }, 650);
+    }, 700);
+  }
+
+  function aiSecondFlip(first){
+    updateTurnBanner('🤖 AI is Thinking...', `Found one half — searching for its partner...`);
+    setTimeout(()=>{
+      const second = aiPickCard(first, first);
+      markRevealed(second);
+      setTimeout(()=>{
+        const completesPair = isCorrectForStage(second) && second.part === 'THEN';
+        if(completesPair){
+          SFX.correct();
+          markMatched(first); markMatched(second);
+          state.aiScore += 10;
+          const completedStage = STAGES[state.stageIndex];
+          state.stageIndex++;
+          renderRail(); updateScores();
+          if(state.stageIndex >= STAGES.length){
+            updateTurnBanner(`🤖 AI matched ${completedStage.label}!`, 'Sequence complete...');
+            setTimeout(()=> endGame('ai'), 900);
+          } else {
+            const nextStage = STAGES[state.stageIndex];
+            updateTurnBanner(`🤖 AI matched ${completedStage.label}!`, `Moving on to ${nextStage.label}...`);
+            setTimeout(aiTurnStep, 1300);
+          }
+        } else {
+          flashWrong(first); flashWrong(second);
+          SFX.wrong();
+          setTimeout(()=>{
+            markHidden(first); markHidden(second);
+            resetProgress();
+            endTurn('ai');
+          }, 900);
+        }
+      }, 650);
+    }, 700);
+  }
+
+  /* ===================== END GAME ===================== */
+  function endGame(winner){
+    state.gameOver = true;
+    clearInterval(state.timerHandle);
+    if(winner==='human'){
+      state.humanScore += 50;
+      SFX.victory();
+    } else {
+      state.aiScore += 50;
+      SFX.defeat();
+    }
+    updateScores();
+    document.getElementById('final-human').textContent = state.humanScore;
+    document.getElementById('final-ai').textContent = state.aiScore;
+    const title = document.getElementById('result-title');
+    const sub = document.getElementById('result-sub');
+    if(state.mode === 'player2'){
+      const winnerLabel = winner === 'human' ? 'Player 1' : 'Player 2';
+      title.textContent = `${winnerLabel} Wins! 🎉`;
+      title.className = 'title result-title win';
+      sub.textContent = `${winnerLabel} completed the full sequence for "${state.targetTopic}" first — +50 bonus.`;
+    } else if(winner==='human'){
+      title.textContent = 'You Win! 🎉';
+      title.className = 'title result-title win';
+      sub.textContent = `You completed the full sequence for "${state.targetTopic}" first — +50 bonus.`;
+      Stats.record('battlesWon');
+    } else {
+      title.textContent = 'AI Wins';
+      title.className = 'title result-title lose';
+      sub.textContent = `The AI completed "${state.targetTopic}" first. Try a lower difficulty or review Learn Mode.`;
+    }
+    setTimeout(()=> showScreen('screen-result'), 700);
+  }
+
+  /* =====================================================================
+     AI PROPOSE — PLATFORM EXPANSION LOGIC
+     ===================================================================== */
+  let currentScreenId = 'screen-dashboard';
+
+  function goTo(id){
+    showScreen(id);
+    currentScreenId = id;
+    onEnterScreen(id);
+  }
+  document.querySelectorAll('[data-nav]').forEach(el=>{
+    el.addEventListener('click', ()=> goTo(el.dataset.nav));
+  });
+
+  function onEnterScreen(id){
+    if(id==='screen-dashboard') renderDashboard();
+    else if(id==='screen-learn-full'){ lessonIndex = 0; renderLessonStep(); }
+    else if(id==='screen-builder'){ newBuilderRound(); document.getElementById('builder-feedback').textContent=''; }
+    else if(id==='screen-truth'){ startTruthTester(); }
+    else if(id==='screen-visual'){
+      visualIndex = Math.floor(Math.random()*PROPOSITIONS.length);
+      document.querySelectorAll('#visual-tabs button').forEach(b=>b.classList.remove('active'));
+      const first = document.querySelector('#visual-tabs button[data-form="cond"]');
+      if(first) first.classList.add('active');
+      renderVisual('cond');
+    }
+    else if(id==='screen-practice'){ renderPracticeStats(); document.getElementById('practice-quiz-area').innerHTML=''; }
+    else if(id==='screen-mastery'){ renderMastery(); }
+    else if(id==='screen-readiness'){ renderReadiness(); }
+    else if(id==='screen-achievements'){ renderAchievements(); }
+    else if(id==='screen-teacher'){ renderTeacherClassTable(); }
+    else if(id==='screen-journey'){ renderJourney(); }
+  }
+
+  /* ---------- Stats / progress tracking (in-memory, this session) ---------- */
+  const Stats = {
+    data: {
+      lessonsCompleted:0,
+      mockExamsTaken:0,
+      mockExamScores:[],
+      gamesPlayed:0,
+      battlesWon:0,
+      practice:{ cond:{correct:0,total:0}, conv:{correct:0,total:0}, inv:{correct:0,total:0}, contra:{correct:0,total:0} },
+      achievements:new Set()
+    },
+    record(key){
+      this.data[key] = (this.data[key]||0) + 1;
+      renderDashboard();
+    },
+    addPracticeResult(formKey, correct){
+      if(!this.data.practice[formKey]) return;
+      this.data.practice[formKey].total++;
+      if(correct) this.data.practice[formKey].correct++;
+      checkAchievements();
+      renderDashboard();
+    },
+    addExamResult(score,total){
+      this.data.mockExamsTaken++;
+      this.data.mockExamScores.push({score,total,acc:Math.round(score/total*100)});
+      checkAchievements();
+      renderDashboard();
+    }
+  };
+
+  function masteryPct(key){
+    const p = Stats.data.practice[key];
+    if(!p || p.total===0) return 0;
+    return Math.round(p.correct/p.total*100);
+  }
+  function totalPracticeAttempts(){
+    return STAGES.reduce((sum,s)=>sum+Stats.data.practice[s.key].total, 0);
+  }
+  function weakestStage(){
+    let worst = STAGES[0].key, worstPct = 101;
+    STAGES.forEach(s=>{ const pct = masteryPct(s.key); if(pct < worstPct){ worstPct = pct; worst = s.key; } });
+    return worst;
+  }
+  function formLabel(key){
+    return (STAGES.find(s=>s.key===key) || {label:key}).label;
+  }
+  function recommendationText(){
+    if(Stats.data.lessonsCompleted===0) return `Recommended next: <b>start with Learn Mode</b> to meet the four conditional forms.`;
+    const weak = weakestStage();
+    if(Stats.data.mockExamsTaken===0) return `Recommended next: <b>practice ${formLabel(weak)}</b> in Adaptive Practice, then try a Mock Exam.`;
+    return `Recommended next: <b>review ${formLabel(weak)}</b> in Adaptive Practice — it's your weakest area right now.`;
+  }
+
+  function renderDashboard(){
+    const s = Stats.data;
+    const examAvg = s.mockExamScores.length ? Math.round(s.mockExamScores.reduce((a,e)=>a+e.acc,0)/s.mockExamScores.length) : 0;
+    const masteryAvg = Math.round(STAGES.reduce((sum,st)=>sum+masteryPct(st.key),0)/STAGES.length);
+    const dashStats = document.getElementById('dash-stats');
+    if(!dashStats) return;
+    dashStats.innerHTML = `
+      <div class="dash-stat"><div class="n">${s.gamesPlayed}</div><div class="l">Games Played</div></div>
+      <div class="dash-stat"><div class="n">${s.lessonsCompleted}</div><div class="l">Lessons Done</div></div>
+      <div class="dash-stat"><div class="n">${s.mockExamsTaken}</div><div class="l">Mock Exams</div></div>
+      <div class="dash-stat"><div class="n">${examAvg}%</div><div class="l">Avg Score</div></div>
+      <div class="dash-stat"><div class="n">${masteryAvg}%</div><div class="l">Mastery</div></div>
+    `;
+    document.getElementById('reco-banner').innerHTML = `<span style="font-size:1.3rem;">💡</span><div class="txt">${recommendationText()}</div>`;
+  }
+
+  /* ---------- Achievements ---------- */
+  const ACHIEVEMENTS = [
+    {id:'first_win', icon:'🏅', title:'First Victory', desc:'Win a Battle AI round', test:()=>Stats.data.battlesWon>=1},
+    {id:'memory_master', icon:'🧠', title:'Memory Master', desc:'Play 5 games', test:()=>Stats.data.gamesPlayed>=5},
+    {id:'speed_thinker', icon:'⚡', title:'Speed Thinker', desc:'Score 90%+ on a mock exam', test:()=>Stats.data.mockExamScores.some(e=>e.acc>=90)},
+    {id:'win_streak', icon:'🔥', title:'Win Streak', desc:'Win 3 Battle AI rounds', test:()=>Stats.data.battlesWon>=3},
+    {id:'proposition_expert', icon:'📚', title:'Proposition Expert', desc:'Complete 5 lessons', test:()=>Stats.data.lessonsCompleted>=5},
+    {id:'logic_champion', icon:'👑', title:'Logic Champion', desc:'Reach 80%+ average mastery', test:()=>{
+      const avg = STAGES.reduce((sum,st)=>sum+masteryPct(st.key),0)/STAGES.length; return avg>=80;
+    }}
+  ];
+  function checkAchievements(){
+    ACHIEVEMENTS.forEach(a=>{ if(a.test()) Stats.data.achievements.add(a.id); });
+  }
+  function renderAchievements(){
+    checkAchievements();
+    document.getElementById('badge-grid').innerHTML = ACHIEVEMENTS.map(a=>{
+      const unlocked = Stats.data.achievements.has(a.id);
+      return `<div class="badge-card ${unlocked?'unlocked':''}"><div class="bi">${a.icon}</div><div class="bt">${a.title}</div><div class="bd">${a.desc}</div></div>`;
+    }).join('');
+  }
+
+  /* ---------- Voice narration helper ---------- */
+  function stripHtml(html){ const d = document.createElement('div'); d.innerHTML = html; return d.textContent || ''; }
+  function speak(text){
+    try{
+      if(!('speechSynthesis' in window) || !soundOn) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 1.0;
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
+
+  /* ---------- Learn Mode (full lesson flow) ---------- */
+  let lessonIndex = 0;
+  const LESSON_STEPS = [
+    { title:'Introduction', body:`Every conditional proposition has two parts: a <b style="color:var(--signal)">hypothesis</b> (the IF part) and a <b style="color:var(--then-pill)">conclusion</b> (the THEN part). Swapping and negating those parts produces three related forms: the Converse, Inverse, and Contrapositive.` },
+    { title:'Given Statement', body:`Here's our example for this lesson:<br><br><span class="mono" style="color:var(--signal)">"A triangle is equilateral if it has three equal sides."</span>` },
+    { title:'Identify the Hypothesis', body:`Which part is the hypothesis (the IF part)?`, choice:{ options:['a triangle is equilateral','it has three equal sides'], right:1, explainRight:'Right — "it has three equal sides" is the hypothesis, even though it comes second in this sentence.', explainWrong:'Not quite — look for the part right after "if".' } },
+    { title:'Identify the Conclusion', body:`Which part is the conclusion (the THEN part)?`, choice:{ options:['a triangle is equilateral','it has three equal sides'], right:0, explainRight:'Right — "a triangle is equilateral" is what follows once the hypothesis is true.', explainWrong:'Not quite — the conclusion is what the hypothesis leads to.' } },
+    { title:'Conditional', body:`<span class="form-tag tag-cond">Conditional</span> If it has three equal sides, then a triangle is equilateral. This is the original statement, hypothesis first.` },
+    { title:'Converse', body:`<span class="form-tag tag-conv">Converse</span> If a triangle is equilateral, then it has three equal sides. We swapped the hypothesis and conclusion.` },
+    { title:'Inverse', body:`<span class="form-tag tag-inv">Inverse</span> If it does not have three equal sides, then a triangle is not equilateral. We negated both parts of the original — no swap.` },
+    { title:'Contrapositive', body:`<span class="form-tag tag-contra">Contrapositive</span> If a triangle is not equilateral, then it does not have three equal sides. We swapped AND negated.` },
+    { title:'Practice', practice:true }
+  ];
+  function renderLessonStep(){
+    const step = LESSON_STEPS[lessonIndex];
+    const card = document.getElementById('lesson-card');
+    document.getElementById('lesson-prev').style.visibility = lessonIndex===0 ? 'hidden' : 'visible';
+    document.getElementById('lesson-next').textContent = lessonIndex===LESSON_STEPS.length-1 ? 'Finish' : 'Next →';
+    document.getElementById('lesson-progress').innerHTML = LESSON_STEPS.map((_,i)=>`<div class="seg ${i<=lessonIndex?'done':''}"></div>`).join('');
+    if(step.practice){ renderLessonPracticeQuiz(card); return; }
+    card.innerHTML = `<h3>${step.title}</h3><div>${step.body}</div>`;
+    if(step.choice){
+      const wrap = document.createElement('div');
+      wrap.className = 'pill-choice';
+      step.choice.options.forEach((opt,i)=>{
+        const b = document.createElement('button');
+        b.textContent = opt;
+        b.addEventListener('click', ()=>{
+          wrap.querySelectorAll('button').forEach(x=>x.disabled=true);
+          b.classList.add(i===step.choice.right ? 'right' : 'wrong');
+          const fb = document.createElement('div');
+          fb.className = 'truth-explain';
+          fb.textContent = i===step.choice.right ? step.choice.explainRight : step.choice.explainWrong;
+          card.appendChild(fb);
+          if(i!==step.choice.right) wrap.children[step.choice.right].classList.add('right');
+        });
+        wrap.appendChild(b);
+      });
+      card.appendChild(wrap);
+    }
+    speak(step.title + '. ' + stripHtml(step.body));
+  }
+  function renderLessonPracticeQuiz(card){
+    const set = PROPOSITIONS[Math.floor(Math.random()*PROPOSITIONS.length)];
+    const forms = ['conv','inv','contra'];
+    const askKey = forms[Math.floor(Math.random()*forms.length)];
+    const labelMap = {conv:'Converse',inv:'Inverse',contra:'Contrapositive'};
+    const correct = `If ${set[askKey][0]}, then ${set[askKey][1]}.`;
+    const distractors = forms.filter(f=>f!==askKey).map(f=>`If ${set[f][0]}, then ${set[f][1]}.`);
+    const opts = shuffle([{t:correct,r:true}, ...distractors.map(d=>({t:d,r:false}))]);
+    card.innerHTML = `<h3>Practice</h3><div>What is the <b>${labelMap[askKey]}</b> of: "If ${set.cond[0]}, then ${set.cond[1]}."?</div>`;
+    const wrap = document.createElement('div');
+    wrap.className = 'pill-choice';
+    wrap.style.flexDirection = 'column';
+    wrap.style.alignItems = 'stretch';
+    opts.forEach(o=>{
+      const b = document.createElement('button');
+      b.textContent = o.t;
+      b.style.textAlign = 'left';
+      b.addEventListener('click', ()=>{
+        wrap.querySelectorAll('button').forEach(x=>x.disabled=true);
+        b.classList.add(o.r ? 'right' : 'wrong');
+        Stats.addPracticeResult(askKey, o.r);
+        if(!o.r) opts.forEach((oo,i)=>{ if(oo.r) wrap.children[i].classList.add('right'); });
+      });
+      wrap.appendChild(b);
+    });
+    card.appendChild(wrap);
+  }
+  document.getElementById('lesson-next').addEventListener('click', ()=>{
+    if(lessonIndex >= LESSON_STEPS.length-1){
+      Stats.record('lessonsCompleted');
+      goTo('screen-dashboard');
+      return;
+    }
+    lessonIndex++;
+    renderLessonStep();
+  });
+  document.getElementById('lesson-prev').addEventListener('click', ()=>{
+    if(lessonIndex>0){ lessonIndex--; renderLessonStep(); }
+  });
+
+  /* ---------- Statement Analyzer ---------- */
+  function analyzeStatement(text){
+    text = text.trim().replace(/\.+$/,'');
+    let hyp, con, m;
+    m = text.match(/^if\s+(.+?),?\s+then\s+(.+)$/i);
+    if(m){ hyp = m[1].trim(); con = m[2].trim(); }
+    else {
+      m = text.match(/^(.+?)\s+if\s+(.+)$/i);
+      if(m){ con = m[1].trim(); hyp = m[2].trim(); }
+    }
+    if(!hyp || !con) return null;
+    return {hyp, con};
+  }
+  function negateClause(clause){
+    if(/\bnot\b/i.test(clause)) return clause.replace(/\bnot\s+/i,'');
+    if(/\bdoes\b/i.test(clause)) return clause.replace(/\bdoes\b/i,'does not');
+    if(/\bhas\b/i.test(clause)) return clause.replace(/\bhas\b/i,'does not have');
+    if(/\bhave\b/i.test(clause)) return clause.replace(/\bhave\b/i,'do not have');
+    if(/\bare\b/i.test(clause)) return clause.replace(/\bare\b/i,'are not');
+    if(/\bis\b/i.test(clause)) return clause.replace(/\bis\b/i,'is not');
+    return 'not ' + clause;
+  }
+  document.getElementById('btn-analyze').addEventListener('click', ()=>{
+    const text = document.getElementById('analyzer-input').value;
+    const result = analyzeStatement(text);
+    const out = document.getElementById('analyzer-out');
+    if(!result){
+      out.innerHTML = `<div class="truth-explain">Couldn't find an "if...then" or "...if..." structure — try phrasing like "If P, then Q." or "Q if P."</div>`;
+      return;
+    }
+    const {hyp, con} = result;
+    const notHyp = negateClause(hyp), notCon = negateClause(con);
+    out.innerHTML = `
+      <div class="learn-example">
+        <div class="pq">Hypothesis (p): <b>${hyp}</b> &nbsp;·&nbsp; Conclusion (q): <b>${con}</b></div>
+        <div class="form-row"><span class="form-tag tag-cond">Conditional</span> If ${hyp}, then ${con}.</div>
+        <div class="form-row"><span class="form-tag tag-conv">Converse</span> If ${con}, then ${hyp}.</div>
+        <div class="form-row"><span class="form-tag tag-inv">Inverse</span> If ${notHyp}, then ${notCon}.</div>
+        <div class="form-row"><span class="form-tag tag-contra">Contrapositive</span> If ${notCon}, then ${notHyp}.</div>
+      </div>`;
+  });
+  document.querySelectorAll('.example-chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{ document.getElementById('analyzer-input').value = chip.dataset.ex; });
+  });
+
+  /* ---------- Build Your Own Proposition ---------- */
+  let builderState = null;
+  function newBuilderRound(){
+    const set = PROPOSITIONS[Math.floor(Math.random()*PROPOSITIONS.length)];
+    const hypWords = set.cond[0].split(' ');
+    const conWords = set.cond[1].split(' ');
+    const allWords = shuffle([...hypWords.map(w=>({w,slot:'if'})), ...conWords.map(w=>({w,slot:'then'}))]);
+    builderState = {
+      set,
+      bank: allWords.map((x,i)=>({id:i, text:x.w, used:false})),
+      ifSlot: [], thenSlot: [], activeSlot: 'if'
+    };
+    updateBuilderTags();
+    renderBuilder();
+  }
+  function updateBuilderTags(){
+    document.getElementById('tag-if').textContent = (builderState.activeSlot==='if' ? '▸ ' : '') + 'IF';
+    document.getElementById('tag-then').textContent = (builderState.activeSlot==='then' ? '▸ ' : '') + 'THEN';
+  }
+  function renderBuilder(){
+    const bank = document.getElementById('builder-bank');
+    bank.innerHTML = '';
+    builderState.bank.forEach(tile=>{
+      const el = document.createElement('span');
+      el.className = 'word-tile' + (tile.used ? ' used' : '');
+      el.textContent = tile.text;
+      el.addEventListener('click', ()=>{
+        if(tile.used) return;
+        tile.used = true;
+        builderState[builderState.activeSlot==='if' ? 'ifSlot' : 'thenSlot'].push(tile);
+        renderBuilder();
+      });
+      bank.appendChild(el);
+    });
+    ['if','then'].forEach(key=>{
+      const slotEl = document.getElementById('slot-'+key);
+      const arr = builderState[key+'Slot'];
+      slotEl.innerHTML = '';
+      slotEl.classList.toggle('filled', arr.length>0);
+      arr.forEach(tile=>{
+        const el = document.createElement('span');
+        el.className = 'word-tile';
+        el.textContent = tile.text;
+        el.addEventListener('click', ()=>{
+          tile.used = false;
+          builderState[key+'Slot'] = builderState[key+'Slot'].filter(t=>t.id!==tile.id);
+          renderBuilder();
+        });
+        slotEl.appendChild(el);
+      });
+    });
+  }
+  document.getElementById('tag-if').addEventListener('click', ()=>{ builderState.activeSlot='if'; updateBuilderTags(); });
+  document.getElementById('tag-then').addEventListener('click', ()=>{ builderState.activeSlot='then'; updateBuilderTags(); });
+  document.getElementById('btn-builder-check').addEventListener('click', ()=>{
+    const ifText = builderState.ifSlot.map(t=>t.text).join(' ');
+    const thenText = builderState.thenSlot.map(t=>t.text).join(' ');
+    const correctIf = builderState.set.cond[0];
+    const correctThen = builderState.set.cond[1];
+    const ok = ifText.toLowerCase()===correctIf.toLowerCase() && thenText.toLowerCase()===correctThen.toLowerCase();
+    document.getElementById('builder-feedback').textContent = ok
+      ? `✅ Correct! "If ${correctIf}, then ${correctThen}."`
+      : `Not quite yet. Target: "If ${correctIf}, then ${correctThen}."`;
+    Stats.addPracticeResult('cond', ok);
+  });
+  document.getElementById('btn-builder-reset').addEventListener('click', ()=>{
+    builderState.bank.forEach(t=>t.used=false);
+    builderState.ifSlot = []; builderState.thenSlot = [];
+    renderBuilder();
+    document.getElementById('builder-feedback').textContent = '';
+  });
+  document.getElementById('btn-builder-new').addEventListener('click', ()=>{
+    newBuilderRound();
+    document.getElementById('builder-feedback').textContent = '';
+  });
+
+  /* ---------- Truth Tester ---------- */
+  const TRUTH_ITEMS = [
+    {s:'The contrapositive of a true conditional statement is always true.', a:true, e:'The contrapositive is logically equivalent to the original conditional, so if one is true, so is the other.'},
+    {s:'The converse of a true conditional statement is always true.', a:false, e:'Swapping the hypothesis and conclusion can change the truth value — the converse is not logically equivalent to the original.'},
+    {s:'The inverse of a true conditional statement is always true.', a:false, e:'The inverse negates both parts without swapping — like the converse, it is not guaranteed to be true.'},
+    {s:'The inverse and the converse of a conditional are logically equivalent to each other.', a:true, e:'The inverse is the contrapositive of the converse, so they always share the same truth value.'},
+    {s:'A conditional and its contrapositive always have the same truth value.', a:true, e:'That is the defining feature of the contrapositive — it is logically equivalent to the original.'},
+    {s:'If the original conditional is false, the contrapositive must also be false.', a:true, e:'Equivalence works both ways — false originals produce false contrapositives.'},
+    {s:'"If p, then q" and "If q, then p" always mean the same thing.', a:false, e:'That second statement is the converse, which can have a different truth value than the original.'},
+    {s:'A conditional statement and its converse together form a biconditional only when both are true.', a:true, e:'When "if p then q" and "if q then p" are both true, you can write "p if and only if q".'},
+    {s:'Negating both the hypothesis and the conclusion, with no swap, produces the contrapositive.', a:false, e:'Negating both parts with no swap is the Inverse. The Contrapositive swaps AND negates.'},
+    {s:'Swapping the hypothesis and conclusion, with no negation, produces the converse.', a:true, e:"That's exactly the definition of the Converse."}
+  ];
+  let truthIndex = 0, truthOrder = [];
+  function startTruthTester(){
+    truthOrder = shuffle(TRUTH_ITEMS.map((_,i)=>i));
+    truthIndex = 0;
+    renderTruthItem();
+  }
+  function renderTruthItem(){
+    const item = TRUTH_ITEMS[truthOrder[truthIndex]];
+    document.getElementById('truth-counter').textContent = `Statement ${truthIndex+1} / ${truthOrder.length}`;
+    document.getElementById('truth-statement').textContent = item.s;
+    document.getElementById('truth-explain').textContent = '';
+    document.getElementById('truth-true').disabled = false;
+    document.getElementById('truth-false').disabled = false;
+  }
+  function answerTruth(val){
+    const item = TRUTH_ITEMS[truthOrder[truthIndex]];
+    const correct = val === item.a;
+    document.getElementById('truth-explain').textContent = (correct ? '✅ Correct — ' : '❌ Not quite — ') + item.e;
+    document.getElementById('truth-true').disabled = true;
+    document.getElementById('truth-false').disabled = true;
+    const formKeys = ['cond','conv','inv','contra'];
+    Stats.addPracticeResult(formKeys[truthIndex % 4], correct);
+  }
+  document.getElementById('truth-true').addEventListener('click', ()=>answerTruth(true));
+  document.getElementById('truth-false').addEventListener('click', ()=>answerTruth(false));
+  document.getElementById('truth-next').addEventListener('click', ()=>{
+    truthIndex = (truthIndex+1) % truthOrder.length;
+    renderTruthItem();
+  });
+
+  /* ---------- Visual Logic ---------- */
+  let visualIndex = 0;
+  function renderVisual(formKey){
+    const box = document.getElementById('visual-box');
+    const set = PROPOSITIONS[visualIndex % PROPOSITIONS.length];
+    const labelMap = {cond:'Conditional',conv:'Converse',inv:'Inverse',contra:'Contrapositive'};
+    const pair = set[formKey];
+    const swapped = formKey==='conv' || formKey==='contra';
+    const negated = formKey==='inv' || formKey==='contra';
+    box.innerHTML = `
+      <div style="text-align:center; font-family:'Space Grotesk',sans-serif; font-weight:600; color:var(--signal); margin-bottom:4px;">${set.topic}</div>
+      <div style="text-align:center; font-family:'IBM Plex Mono',monospace; color:var(--text-muted); margin-bottom:16px;">${labelMap[formKey]}${negated?' · negated':''}${swapped?' · swapped':''}</div>
+      <div style="display:flex; align-items:center; justify-content:center; gap:16px; flex-wrap:wrap;">
+        <div style="background:var(--ink-3); border:1.5px solid ${negated?'var(--wrong)':'var(--if-pill)'}; border-radius:10px; padding:14px 18px; max-width:230px; text-align:center; font-size:.85rem;">${pair[0]}</div>
+        <div style="font-size:1.6rem; color:var(--signal);">${swapped?'⇄':'→'}</div>
+        <div style="background:var(--ink-3); border:1.5px solid ${negated?'var(--wrong)':'var(--then-pill)'}; border-radius:10px; padding:14px 18px; max-width:230px; text-align:center; font-size:.85rem;">${pair[1]}</div>
+      </div>
+      <div style="text-align:center; margin-top:18px; font-size:.85rem; color:var(--text-muted);">If ${pair[0]}, then ${pair[1]}.</div>
+      <div style="text-align:center; margin-top:6px; font-size:.72rem; color:var(--text-muted); font-family:'IBM Plex Mono',monospace;">Statement ${(visualIndex % PROPOSITIONS.length)+1} / ${PROPOSITIONS.length}</div>
+    `;
+  }
+  document.querySelectorAll('#visual-tabs button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('#visual-tabs button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      renderVisual(btn.dataset.form);
+    });
+  });
+  document.getElementById('btn-visual-next').addEventListener('click', ()=>{
+    visualIndex = (visualIndex + 1) % PROPOSITIONS.length;
+    const activeBtn = document.querySelector('#visual-tabs button.active');
+    renderVisual(activeBtn ? activeBtn.dataset.form : 'cond');
+  });
+
+  /* ---------- Adaptive Practice ---------- */
+  function renderPracticeStats(){
+    document.getElementById('practice-stats').innerHTML = STAGES.map(s=>{
+      const pct = masteryPct(s.key);
+      return `<div class="stat-bar-row"><div class="stat-bar-label">${s.label}</div><div class="stat-bar-track"><div class="stat-bar-fill" style="width:${pct}%"></div></div><div class="stat-bar-pct">${pct}%</div></div>`;
+    }).join('');
+  }
+  function makePracticeQuestion(formKey){
+    const set = PROPOSITIONS[Math.floor(Math.random()*PROPOSITIONS.length)];
+    const labelMap = {cond:'Conditional',conv:'Converse',inv:'Inverse',contra:'Contrapositive'};
+    const correct = `If ${set[formKey][0]}, then ${set[formKey][1]}.`;
+    const otherKeys = STAGES.map(s=>s.key).filter(k=>k!==formKey);
+    const distractors = shuffle(otherKeys).slice(0,2).map(k=>`If ${set[k][0]}, then ${set[k][1]}.`);
+    const opts = shuffle([{t:correct,r:true}, ...distractors.map(d=>({t:d,r:false}))]);
+    return { formKey, prompt:`What is the <b>${labelMap[formKey]}</b> of: "If ${set.cond[0]}, then ${set.cond[1]}."?`, opts };
+  }
+  document.getElementById('btn-practice-start').addEventListener('click', ()=>{
+    const weak = weakestStage();
+    const questions = [];
+    for(let i=0;i<3;i++) questions.push(makePracticeQuestion(weak));
+    STAGES.filter(s=>s.key!==weak).forEach(s=> questions.push(makePracticeQuestion(s.key)));
+    renderPracticeQuiz(shuffle(questions));
+  });
+  function renderPracticeQuiz(questions){
+    let idx = 0;
+    const area = document.getElementById('practice-quiz-area');
+    function renderQ(){
+      if(idx >= questions.length){
+        area.innerHTML = `<div class="truth-explain">Practice set complete — nice work.</div>`;
+        renderPracticeStats();
+        return;
+      }
+      const q = questions[idx];
+      area.innerHTML = `<div class="quiz-box"><div class="quiz-q">${q.prompt}</div><div class="quiz-opts" id="pq-opts"></div><div class="quiz-feedback" id="pq-fb"></div></div>`;
+      const optsWrap = document.getElementById('pq-opts');
+      q.opts.forEach(o=>{
+        const b = document.createElement('button');
+        b.className = 'quiz-opt';
+        b.textContent = o.t;
+        b.addEventListener('click', ()=>{
+          optsWrap.querySelectorAll('button').forEach(x=>x.disabled=true);
+          b.classList.add(o.r ? 'right' : 'wrong');
+          Stats.addPracticeResult(q.formKey, o.r);
+          if(!o.r) q.opts.forEach((oo,i)=>{ if(oo.r) optsWrap.children[i].classList.add('right'); });
+          document.getElementById('pq-fb').textContent = o.r ? 'Correct!' : 'Not quite — check the highlighted answer.';
+          setTimeout(()=>{ idx++; renderQ(); }, 1400);
+        });
+        optsWrap.appendChild(b);
+      });
+    }
+    renderQ();
+  }
+
+  /* ---------- Mock Exams ---------- */
+  function generateExamItems(n){
+    const labelMap = {cond:'Conditional',conv:'Converse',inv:'Inverse',contra:'Contrapositive'};
+    const items = [];
+    for(let i=0;i<n;i++){
+      const type = i % 4;
+      if(type===0){
+        const formKey = STAGES[Math.floor(Math.random()*STAGES.length)].key;
+        const q = makePracticeQuestion(formKey);
+        items.push({ kind:'mcq', prompt:q.prompt, opts:q.opts.map(o=>o.t), rightIndex:q.opts.findIndex(o=>o.r), formKey });
+      } else if(type===1){
+        const item = TRUTH_ITEMS[Math.floor(Math.random()*TRUTH_ITEMS.length)];
+        items.push({ kind:'tf', prompt:item.s, opts:['True','False'], rightIndex:item.a?0:1, formKey:'cond' });
+      } else if(type===2){
+        const set = PROPOSITIONS[Math.floor(Math.random()*PROPOSITIONS.length)];
+        const formKey = STAGES[Math.floor(Math.random()*STAGES.length)].key;
+        const statement = `If ${set[formKey][0]}, then ${set[formKey][1]}.`;
+        const labels = shuffle(STAGES.map(s=>s.label));
+        items.push({ kind:'identify', prompt:`Identify the form: "${statement}" (original: "If ${set.cond[0]}, then ${set.cond[1]}.")`, opts:labels, rightIndex:labels.indexOf(labelMap[formKey]), formKey });
+      } else {
+        const set = PROPOSITIONS[Math.floor(Math.random()*PROPOSITIONS.length)];
+        const formKey = STAGES[Math.floor(Math.random()*STAGES.length)].key;
+        const correct = set[formKey][1];
+        const distractors = shuffle(STAGES.map(s=>s.key).filter(k=>k!==formKey)).slice(0,2).map(k=>set[k][1]);
+        const opts = shuffle([correct, ...distractors]);
+        items.push({ kind:'complete', prompt:`Complete the ${labelMap[formKey]}: "If ${set[formKey][0]}, then ____."`, opts, rightIndex:opts.indexOf(correct), formKey });
+      }
+    }
+    return items;
+  }
+  let examState = null;
+  function fmtTime(sec){ const m=String(Math.floor(sec/60)).padStart(2,'0'); const s=String(sec%60).padStart(2,'0'); return `${m}:${s}`; }
+  function startExam(n){
+    examState = { items: generateExamItems(n), idx:0, answers:[], seconds:0, timerHandle:null, picked:null };
+    examState.timerHandle = setInterval(()=>{
+      examState.seconds++;
+      document.getElementById('exam-timer').textContent = `⏱ ${fmtTime(examState.seconds)}`;
+    }, 1000);
+    showScreen('screen-exam');
+    renderExamItem();
+  }
+  function renderExamItem(){
+    const it = examState.items[examState.idx];
+    document.getElementById('exam-progress-label').textContent = `Item ${examState.idx+1} / ${examState.items.length}`;
+    document.getElementById('exam-progress-fill').style.width = `${(examState.idx/examState.items.length)*100}%`;
+    document.getElementById('exam-qtext').innerHTML = it.prompt;
+    const optsWrap = document.getElementById('exam-opts');
+    optsWrap.innerHTML = '';
+    examState.picked = null;
+    it.opts.forEach((o,i)=>{
+      const b = document.createElement('button');
+      b.className = 'exam-opt';
+      b.textContent = o;
+      b.addEventListener('click', ()=>{
+        optsWrap.querySelectorAll('button').forEach(x=>x.classList.remove('picked'));
+        b.classList.add('picked');
+        examState.picked = i;
+      });
+      optsWrap.appendChild(b);
+    });
+  }
+  document.getElementById('btn-exam-next').addEventListener('click', ()=>{
+    if(!examState) return;
+    const it = examState.items[examState.idx];
+    const picked = examState.picked;
+    const correct = picked === it.rightIndex;
+    examState.answers.push({ picked, right: it.rightIndex, correct, item: it });
+    if(picked!==null) Stats.addPracticeResult(it.formKey, correct);
+    examState.idx++;
+    if(examState.idx >= examState.items.length){ finishExam(); } else { renderExamItem(); }
+  });
+  document.getElementById('btn-exam-quit').addEventListener('click', ()=>{
+    if(examState) clearInterval(examState.timerHandle);
+    goTo('screen-dashboard');
+  });
+  function finishExam(){
+    clearInterval(examState.timerHandle);
+    const total = examState.items.length;
+    const score = examState.answers.filter(a=>a.correct).length;
+    const acc = Math.round(score/total*100);
+    Stats.addExamResult(score, total);
+    document.getElementById('exam-final-score').textContent = `${score}/${total}`;
+    document.getElementById('exam-final-acc').textContent = `${acc}%`;
+    document.getElementById('exam-final-time').textContent = fmtTime(examState.seconds);
+    document.getElementById('exam-result-title').textContent = acc>=70 ? 'Nice Work!' : 'Exam Complete';
+    const missCount = {};
+    examState.answers.forEach(a=>{ if(!a.correct){ missCount[a.item.formKey] = (missCount[a.item.formKey]||0)+1; } });
+    const missKeys = Object.keys(missCount);
+    if(missKeys.length){
+      missKeys.sort((a,b)=>missCount[b]-missCount[a]);
+      document.getElementById('exam-most-missed').textContent = `Most missed: ${formLabel(missKeys[0])}`;
+    } else {
+      document.getElementById('exam-most-missed').textContent = 'No misses — great job!';
+    }
+    document.getElementById('exam-review-area').innerHTML = '';
+    showScreen('screen-exam-result');
+  }
+  document.getElementById('btn-exam-review').addEventListener('click', ()=>{
+    const area = document.getElementById('exam-review-area');
+    area.innerHTML = examState.answers.map((a,i)=>{
+      const it = a.item;
+      const yourAns = a.picked!==null ? it.opts[a.picked] : '(no answer)';
+      const rightAns = it.opts[a.right];
+      return `<div class="exam-review-item ${a.correct?'':'wrong-review'}"><b>Q${i+1}.</b> ${it.prompt}<br>Your answer: ${yourAns}${a.correct?' ✅':' ❌ — correct: '+rightAns}</div>`;
+    }).join('');
+  });
+  document.querySelectorAll('#screen-exam-setup .diff-card').forEach(card=>{
+    card.addEventListener('click', ()=> startExam(parseInt(card.dataset.items,10)));
+  });
+
+  /* ---------- Readiness Assessment ---------- */
+  function renderReadiness(){
+    const masteryAvg = Math.round(STAGES.reduce((sum,s)=>sum+masteryPct(s.key),0)/STAGES.length);
+    const examScores = Stats.data.mockExamScores;
+    const recent = examScores.slice(-3);
+    const examAvg = recent.length ? Math.round(recent.reduce((a,e)=>a+e.acc,0)/recent.length) : null;
+    if(examAvg===null && totalPracticeAttempts()===0){
+      document.getElementById('readiness-score').textContent = '--%';
+      const badge = document.getElementById('readiness-status-badge');
+      badge.textContent = 'Not enough data yet — try Adaptive Practice or a Mock Exam first.';
+      badge.className = 'readiness-status nearly';
+      document.getElementById('readiness-detail').innerHTML = '';
+      return;
+    }
+    const score = examAvg!==null ? Math.round(examAvg*0.6 + masteryAvg*0.4) : masteryAvg;
+    document.getElementById('readiness-score').textContent = `${score}%`;
+    let statusText, cls;
+    if(score>=90){ statusText='Highly Ready'; cls='ready'; }
+    else if(score>=80){ statusText='Ready'; cls='ready'; }
+    else if(score>=70){ statusText='Nearly Ready'; cls='nearly'; }
+    else if(score>=60){ statusText='Needs Practice'; cls='nearly'; }
+    else { statusText='Not Yet Ready'; cls='notyet'; }
+    const badge = document.getElementById('readiness-status-badge');
+    badge.textContent = statusText;
+    badge.className = 'readiness-status ' + cls;
+    const weak = weakestStage();
+    document.getElementById('readiness-detail').innerHTML = `
+      <div class="mastery-row"><span class="name">Mock exam average (last ${recent.length||0})</span><span>${examAvg!==null ? examAvg+'%' : 'no exams yet'}</span></div>
+      <div class="mastery-row"><span class="name">Overall mastery</span><span>${masteryAvg}%</span></div>
+      <div class="mastery-row"><span class="name">Recommended review</span><span>${formLabel(weak)}</span></div>
+    `;
+  }
+
+  /* ---------- Mastery Tracker ---------- */
+  function renderMastery(){
+    document.getElementById('mastery-stars').innerHTML = STAGES.map(s=>{
+      const pct = masteryPct(s.key);
+      const filled = Math.round(pct/20);
+      let starStr = '';
+      for(let i=0;i<5;i++){ starStr += i<filled ? '<span class="on">★</span>' : '★'; }
+      return `<div class="mastery-row"><span class="name">${s.label}</span><span class="stars">${starStr}</span></div>`;
+    }).join('');
+    const sorted = STAGES.slice().sort((a,b)=>masteryPct(b.key)-masteryPct(a.key));
+    const strengths = sorted.filter(s=>masteryPct(s.key)>=60).slice(0,3);
+    const weaknesses = sorted.filter(s=>masteryPct(s.key)<60).slice(-3).reverse();
+    document.getElementById('strengths-weak').innerHTML = `
+      <div class="sw-box strength"><h4>Strengths</h4><ul>${strengths.length?strengths.map(s=>`<li>${s.label} (${masteryPct(s.key)}%)</li>`).join(''):'<li>Keep practicing to build strengths</li>'}</ul></div>
+      <div class="sw-box weak"><h4>Weaknesses &amp; Recommended</h4><ul>${weaknesses.length?weaknesses.map(s=>`<li>${s.label} (${masteryPct(s.key)}%) — try Adaptive Practice</li>`).join(''):'<li>No weak areas yet — nice work</li>'}</ul></div>
+    `;
+  }
+
+  /* ---------- Teacher Mode ---------- */
+  document.getElementById('teacher-upload').addEventListener('click', ()=> document.getElementById('teacher-file').click());
+  document.getElementById('teacher-file').addEventListener('change', (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      try{
+        let rows;
+        if(file.name.toLowerCase().endsWith('.json')){
+          rows = JSON.parse(reader.result);
+        } else {
+          rows = parseCSV(reader.result);
+        }
+        const added = [];
+        rows.forEach(r=>{
+          if(r.topic && r.p && r.q){
+            const notP = r.notP || ('not ' + r.p);
+            const notQ = r.notQ || ('not ' + r.q);
+            const entry = { topic:r.topic, cond:[r.p, r.q], conv:[r.q, r.p], inv:[notP, notQ], contra:[notQ, notP] };
+            PROPOSITIONS.push(entry);
+            added.push(entry);
+          }
+        });
+        document.getElementById('teacher-preview').innerHTML = added.length
+          ? `<div class="truth-explain">Added ${added.length} new proposition set(s) to the shared question bank for this session: ${added.map(a=>a.topic).join(', ')}.</div>`
+          : `<div class="truth-explain">No valid rows found — check for topic, p, and q columns/keys.</div>`;
+      }catch(err){
+        document.getElementById('teacher-preview').innerHTML = `<div class="truth-explain">Couldn't parse that file — check it has topic, p, q columns/keys.</div>`;
+      }
+    };
+    reader.readAsText(file);
+  });
+  function parseCSV(text){
+    const lines = text.split(/\r?\n/).filter(l=>l.trim().length);
+    if(!lines.length) return [];
+    const headers = lines[0].split(',').map(h=>h.trim());
+    return lines.slice(1).map(line=>{
+      const cells = line.split(',');
+      const obj = {};
+      headers.forEach((h,i)=>obj[h]=(cells[i]||'').trim());
+      return obj;
+    });
+  }
+  function renderTeacherClassTable(){
+    const avg = Stats.data.mockExamScores.length ? Math.round(Stats.data.mockExamScores.reduce((a,e)=>a+e.acc,0)/Stats.data.mockExamScores.length)+'%' : '—';
+    document.getElementById('teacher-class-table').innerHTML = `
+      <tr><th>Student</th><th>Games Played</th><th>Mock Exams</th><th>Avg Score</th></tr>
+      <tr><td>You (this session)</td><td>${Stats.data.gamesPlayed}</td><td>${Stats.data.mockExamsTaken}</td><td>${avg}</td></tr>
+    `;
+  }
+  document.getElementById('btn-teacher-export').addEventListener('click', ()=>{
+    const lines = ['metric,value'];
+    lines.push(`gamesPlayed,${Stats.data.gamesPlayed}`);
+    lines.push(`lessonsCompleted,${Stats.data.lessonsCompleted}`);
+    lines.push(`mockExamsTaken,${Stats.data.mockExamsTaken}`);
+    STAGES.forEach(s=> lines.push(`${s.key}_mastery,${masteryPct(s.key)}%`));
+    const blob = new Blob([lines.join('\n')], {type:'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'session-results.csv'; a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  /* ---------- Learning Journey ---------- */
+  function renderJourney(){
+    const nodes = [
+      {label:'Welcome', done:true},
+      {label:'Learn Mode', done:Stats.data.lessonsCompleted>0},
+      {label:'Statement Analyzer', done:false},
+      {label:'Build Your Proposition', done:false},
+      {label:'Truth Tester', done:false},
+      {label:'Visual Logic', done:false},
+      {label:'Adaptive Practice', done: totalPracticeAttempts()>0},
+      {label:'Mock Exam', done: Stats.data.mockExamsTaken>0},
+      {label:'Readiness Assessment', done: Stats.data.mockExamsTaken>0},
+      {label:'Mastery Tracker', done: totalPracticeAttempts()>=10},
+      {label:'Battle AI / Battle a Player', done: Stats.data.gamesPlayed>0},
+      {label:'Achievements', done: Stats.data.achievements.size>0},
+      {label:'Complete Mastery', done:false}
+    ];
+    let activeSet = false;
+    document.getElementById('journey-track').innerHTML = nodes.map((n,i)=>{
+      let cls = n.done ? 'done' : '';
+      if(!n.done && !activeSet){ cls = 'active'; activeSet = true; }
+      const dot = `<div class="journey-node ${cls}"><div class="journey-dot">${n.done?'✓':(i+1)}</div><div class="journey-label">${n.label}</div></div>`;
+      return dot + (i<nodes.length-1 ? '<div class="journey-line"></div>' : '');
+    }).join('');
+  }
+
+  /* ---------- AI Tutor (floating, all screens) ---------- */
+  const TUTOR_TIPS = {
+    'screen-learn-full': ['Remember: the Converse swaps p and q.', 'The Inverse negates both parts — no swapping.', "The Contrapositive swaps AND negates — and it's always logically equivalent to the original."],
+    'screen-analyzer': ["Try phrasing like 'If P, then Q.' or 'Q if P.' — both work.", 'The hypothesis is the condition; the conclusion is the result.'],
+    'screen-builder': ['Tap the IF or THEN label first, then tap words to place them there.', 'Word order inside each part still matters!'],
+    'screen-truth': ["Only the Contrapositive is guaranteed to share the original's truth value.", 'The Converse and Inverse are NOT guaranteed to be true, even if the original is.'],
+    'screen-practice': ["Practice targets your weakest form first — that's usually where the biggest gains are.", 'Try to explain the answer in your own words before picking.'],
+    'screen-exam-setup': ['10 items for a quick check, 40 for a full simulated exam.', "Watch the timer, but don't rush — read each item fully."],
+    'screen-exam': ['Read the original conditional carefully before judging the form shown.', "If unsure, eliminate the option that's clearly a plain restatement first."],
+    'screen-mastery': ['Aim for 4-5 stars in every row before your real exam.', 'Weak areas here map directly to what Adaptive Practice will drill.'],
+    'screen-readiness': ['This blends your last few mock exam scores with your overall mastery.', 'Below 70%? Spend more time in Adaptive Practice before testing again.'],
+    'default': ['Ask me anything about Conditional, Converse, Inverse, or Contrapositive!', 'Tip: the Contrapositive is always logically equivalent to the original — the Converse and Inverse are not.']
+  };
+  function showTutorTip(){
+    const tips = TUTOR_TIPS[currentScreenId] || TUTOR_TIPS['default'];
+    const tip = tips[Math.floor(Math.random()*tips.length)];
+    document.getElementById('tutor-messages').innerHTML = `<div class="tutor-msg">${tip}</div>`;
+  }
+  document.getElementById('tutor-fab').addEventListener('click', ()=>{
+    document.getElementById('tutor-panel').classList.toggle('open');
+    if(document.getElementById('tutor-panel').classList.contains('open')) showTutorTip();
+  });
+  document.getElementById('tutor-more').addEventListener('click', showTutorTip);
+
+  /* ---------- Initial render ---------- */
+  renderDashboard();
+
+})();
+</script>
+</body>
+</html>
